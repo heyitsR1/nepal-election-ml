@@ -60,27 +60,34 @@ GENDER_PLAIN = {"male": "Male", "female": "Female", "other": "Other"}
 CSS = """
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600&display=swap");
+/* Type scale: 14 small labels / 15 body and tables / 17 lead and key values / 20 section and seat titles /
+   28 metric numbers / 40 headline. Grey (--ink-2, 7:1 on white) only for secondary info. */
 :root {
-  --accent: #1f4e8c; --accent-soft: #edf2f9; --ink: #1b1f27; --ink-2: #4a5361; --ink-3: #7a8392;
+  --accent: #1f4e8c; --accent-soft: #edf2f9; --ink: #1b1f27; --ink-2: #4a5361; --ink-3: #6b7482;
   --line: #e2e5ea; --line-faint: #eef0f3; --well: #f7f8fa;
 }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"],
 [data-testid="stStatusWidget"], #MainMenu, footer, .stDeployButton { display: none !important; }
-.block-container, [data-testid="stMainBlockContainer"] { max-width: 1200px; padding: 2.25rem 2rem 4rem; }
-[data-testid="stMarkdownContainer"] p { line-height: 1.55; }
-.name, .fact .s { font-family: Inter, "Noto Sans Devanagari", sans-serif; }
+.block-container, [data-testid="stMainBlockContainer"] { max-width: 1200px; padding: 2.5rem 2rem 4rem; }
+[data-testid="stMarkdownContainer"] p { line-height: 1.55; text-wrap: pretty; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { font-size: 14px !important; color: var(--ink-2) !important; }
+.name, .fact .s, table.tbl { font-family: Inter, "Noto Sans Devanagari", sans-serif; }
 
-.app-head { margin-bottom: 22px; }
-.app-head .eyebrow { font-size: 13px; color: var(--ink-3); font-weight: 500; margin-bottom: 6px; }
-.app-head .title { font-size: 28px; line-height: 1.2; font-weight: 650; color: var(--ink); letter-spacing: -0.01em; }
-.app-head .sub { font-size: 15px; color: var(--ink-2); margin-top: 6px; max-width: 760px; line-height: 1.5; }
+.app-head { margin-bottom: 28px; }
+.app-head .title { font-size: 40px; line-height: 1.15; font-weight: 650; color: var(--ink); letter-spacing: -0.022em;
+  text-wrap: balance; }
+.app-head .sub { font-size: 17px; color: var(--ink); opacity: .86; margin-top: 10px; max-width: 60ch; line-height: 1.5;
+  text-wrap: pretty; }
 
-.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
-.kpi { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 15px; background: #fff; }
-.kpi .label { font-size: 13px; color: var(--ink-2); font-weight: 500; }
-.kpi .value { font-size: 26px; font-weight: 650; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
-.kpi .note { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; line-height: 1.4; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.kpi { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: #fff; }
+.kpi .label { font-size: 15px; color: var(--ink); font-weight: 500; line-height: 1.3; }
+.kpi .value { font-size: 28px; line-height: 1.15; font-weight: 650; color: var(--ink); margin-top: 8px;
+  letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
+.kpi .value small { font-size: 15px; color: var(--ink-2); font-weight: 500; letter-spacing: 0; }
+.kpi .note { font-size: 14px; color: var(--ink-2); margin-top: 6px; line-height: 1.4; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi.lead .value { color: var(--accent); }
 
 div[data-baseweb="tab-list"] { gap: 4px; border-bottom: 1px solid var(--line); }
@@ -88,35 +95,39 @@ button[data-baseweb="tab"] { padding: 10px 14px; user-select: none; touch-action
 button[data-baseweb="tab"] p { font-size: 15px !important; font-weight: 500; }
 div[data-baseweb="tab-highlight"] { height: 2px; }
 div[data-baseweb="tab-border"] { display: none; }
-[data-testid="stTabs"] [data-baseweb="tab-panel"] { padding-top: 22px; }
+[data-testid="stTabs"] [data-baseweb="tab-panel"] { padding-top: 24px; }
 
-.section-title { font-size: 17px; font-weight: 600; color: var(--ink); margin: 6px 0 4px; }
-.section-note { font-size: 13.5px; color: var(--ink-3); margin-bottom: 12px; line-height: 1.5; }
+.section-title { font-size: 20px; line-height: 1.25; font-weight: 600; color: var(--ink); margin: 4px 0 12px;
+  letter-spacing: -0.01em; text-wrap: balance; }
+.section-note { font-size: 15px; color: var(--ink-2); margin: -6px 0 14px; line-height: 1.5; max-width: 90ch;
+  text-wrap: pretty; }
+.body { font-size: 15px; color: var(--ink); line-height: 1.55; text-wrap: pretty; }
 
-.seat-card { border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; margin: 4px 0 18px; }
+.seat-card { border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin: 4px 0 20px; }
 .seat-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-.seat-name { font-size: 21px; font-weight: 650; color: var(--ink); }
-.seat-meta { font-size: 13.5px; color: var(--ink-3); margin-top: 2px; }
-.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px;
-  padding-top: 14px; border-top: 1px solid var(--line-faint); }
-.fact .k { font-size: 12.5px; color: var(--ink-3); font-weight: 500; }
-.fact .v { font-size: 15px; color: var(--ink); font-weight: 600; margin-top: 2px; }
-.fact .s { font-size: 13px; color: var(--ink-2); margin-top: 1px; }
+.seat-name { font-size: 20px; line-height: 1.25; font-weight: 650; color: var(--ink); letter-spacing: -0.01em; }
+.seat-meta { font-size: 15px; color: var(--ink-2); margin-top: 4px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px;
+  padding-top: 16px; border-top: 1px solid var(--line-faint); }
+.fact .k { font-size: 14px; color: var(--ink-2); font-weight: 500; }
+.fact .v { font-size: 17px; color: var(--ink); font-weight: 600; margin-top: 4px; line-height: 1.3;
+  font-variant-numeric: tabular-nums; }
+.fact .s { font-size: 15px; color: var(--ink-2); margin-top: 2px; line-height: 1.6; }
 
-.pill { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  white-space: nowrap; line-height: 1.3; }
+.pill { display: inline-block; font-size: 14px; font-weight: 600; padding: 4px 11px; border-radius: 999px;
+  white-space: nowrap; line-height: 1.35; }
 .pill.accent { background: var(--accent-soft); color: var(--accent); }
 .pill.plain { background: var(--well); color: var(--ink-2); border: 1px solid var(--line); }
 
 .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--ink); }
-table.tbl th { font-size: 12.5px; font-weight: 500; color: var(--ink-3); text-align: left; padding: 8px 12px;
+table.tbl { width: 100%; border-collapse: collapse; font-size: 15px; color: var(--ink); line-height: 1.5; }
+table.tbl th { font-size: 14px; font-weight: 500; color: var(--ink-2); text-align: left; padding: 8px 12px;
   border-bottom: 1px solid var(--line); white-space: nowrap; }
 table.tbl td { padding: 10px 12px; border-bottom: 1px solid var(--line-faint); vertical-align: middle; }
 table.tbl tr:last-child td { border-bottom: none; }
 table.tbl .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-table.tbl th.num { text-align: right; }
-table.tbl .dim { color: var(--ink-3); }
+table.tbl th.num { text-align: right; font-variant-numeric: normal; }
+table.tbl .dim { color: var(--ink-2); }
 table.tbl .name { font-weight: 500; }
 table.tbl tr.winner td { background: #fafbfd; }
 table.tbl tr.hl td { background: var(--accent-soft); font-weight: 600; }
@@ -124,42 +135,48 @@ table.tbl tr.hl td { background: var(--accent-soft); font-weight: 600; }
 .prob .track { width: 110px; height: 6px; border-radius: 3px; background: var(--line-faint); overflow: hidden; flex: none; }
 .prob .fill { height: 100%; background: var(--accent); border-radius: 3px; }
 .prob .fill.low { background: var(--ink-3); opacity: 0.45; }
-.prob .val { width: 38px; text-align: right; }
-.won { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--accent); }
+.prob .val { width: 40px; text-align: right; }
+.won { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--accent); }
 .won::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 
 .result-card { border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
-.result-card .label { font-size: 13px; color: var(--ink-2); font-weight: 500; }
-.result-card .big { font-size: 44px; font-weight: 650; color: var(--ink); line-height: 1.1; margin: 6px 0 10px;
-  font-variant-numeric: tabular-nums; }
-.result-card .action { font-size: 14.5px; color: var(--ink-2); margin-top: 12px; line-height: 1.5; }
-.band-scale { position: relative; height: 8px; border-radius: 4px; background: var(--line-faint); margin: 18px 0 6px; }
+.result-card .label { font-size: 15px; color: var(--ink); font-weight: 500; }
+.result-card .big { font-size: 40px; font-weight: 650; color: var(--ink); line-height: 1.15; margin: 6px 0 12px;
+  letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.result-card .action { font-size: 15px; color: var(--ink); margin-top: 14px; line-height: 1.55; text-wrap: pretty; }
+.band-scale { position: relative; height: 8px; border-radius: 4px; background: var(--line-faint); margin: 18px 0 8px; }
 .band-scale .zone { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); }
 .band-scale .mark { position: absolute; top: -4px; width: 3px; height: 16px; border-radius: 2px; background: var(--accent); }
-.band-labels { position: relative; display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+.band-labels { position: relative; display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2);
+  font-variant-numeric: tabular-nums; }
 .band-labels .mid { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 
-.limits { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
-.limits li { margin-bottom: 6px; }
-.foot { font-size: 12.5px; color: var(--ink-3); margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line-faint);
-  line-height: 1.5; }
+.limits { margin: 0; padding-left: 18px; color: var(--ink); font-size: 15px; line-height: 1.55; }
+.limits li { margin-bottom: 6px; text-wrap: pretty; }
+.foot { font-size: 14px; color: var(--ink-2); margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line-faint);
+  line-height: 1.5; text-wrap: pretty; }
 [data-testid="stExpander"] details { border-radius: 10px; }
-[data-testid="stExpander"] summary p { font-weight: 500; }
+[data-testid="stExpander"] summary p { font-size: 15px; font-weight: 500; }
+[data-testid="stWidgetLabel"] p { font-size: 14px !important; font-weight: 500; color: var(--ink); }
 
 @media (max-width: 900px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .block-container, [data-testid="stMainBlockContainer"] { padding: 1.25rem 1rem 3rem; }
-  .app-head .title { font-size: 23px; }
-  .facts { grid-template-columns: 1fr; gap: 10px; }
+  .block-container, [data-testid="stMainBlockContainer"] { padding: 1.5rem 1rem 3rem; }
+  .app-head .title { font-size: 28px; line-height: 1.15; }
+  .app-head .sub { font-size: 16px; }
+  .facts { grid-template-columns: 1fr; gap: 12px; }
   .hide-sm { display: none; }
   .prob .track { display: none; }
   table.tbl.wide { min-width: 560px; }
-  table.tbl { font-size: 13.5px; }
-  table.tbl td, table.tbl th { padding: 9px 6px; }
-  .kpi { padding: 12px 12px 13px; }
-  .kpi .value { font-size: 22px; }
+  table.tbl { font-size: 14px; }
+  table.tbl td, table.tbl th { padding: 9px 5px; }
+  table.tbl th { font-size: 13px; }
+  .kpi { padding: 13px 14px; }
+  .kpi .label { font-size: 14px; }
+  .kpi .value { font-size: 24px; }
+  .kpi .note { white-space: normal; }
   .seat-card { padding: 16px; }
 }
 </style>
@@ -259,20 +276,19 @@ provinces = list(config.PROVINCES.values())
 st.html(CSS)
 st.html(f"""
 <div class="app-head">
-  <div class="eyebrow">Nepal House of Representatives, first-past-the-post, 2079 (2022) election</div>
   <div class="title">Which seats are worth fighting for?</div>
-  <div class="sub">A win probability for every candidate, so a party's campaign office can see which of the
-  165 seats are close enough to be worth its star campaigners and extra money.</div>
+  <div class="sub">A win probability for every candidate in Nepal's 2079 (2022) election, so a campaign office
+  can see which of the 165 seats are close enough to fight for.</div>
 </div>
 <div class="kpis">
   <div class="kpi lead"><div class="label">Seats called correctly</div><div class="value">{pct(test['top1_seat_acc'])}</div>
-    <div class="note">42 held-out seats. Best party rule: {pct(rule_b['test_top1_seat_acc'])}</div></div>
-  <div class="kpi"><div class="label">PR-AUC on held-out seats</div><div class="value">{test['pr_auc']:.2f}</div>
-    <div class="note">Best party rule: {rule_a['test_pr_auc']:.2f}</div></div>
+    <div class="note">Party rule: {pct(rule_b['test_top1_seat_acc'])}</div></div>
+  <div class="kpi"><div class="label">PR-AUC</div><div class="value">{test['pr_auc']:.2f}</div>
+    <div class="note">Party rule: {rule_a['test_pr_auc']:.2f}</div></div>
   <div class="kpi"><div class="label">Likely winners flagged</div><div class="value">{int(test['n_flagged'])}</div>
-    <div class="note">{pct(test['precision'])} of them won, and they cover {pct(test['recall'])} of winners</div></div>
-  <div class="kpi"><div class="label">Swing seats</div><div class="value">{len(swing)} <span style="font-size:15px;color:var(--ink-3);font-weight:500">of 165</span></div>
-    <div class="note">Top two candidates within {gap_points} points</div></div>
+    <div class="note">{pct(test['precision'])} of them won</div></div>
+  <div class="kpi"><div class="label">Swing seats</div><div class="value">{len(swing)} <small>of 165</small></div>
+    <div class="note">Top two within {gap_points} points</div></div>
 </div>
 """)
 
@@ -303,7 +319,7 @@ with tab_seats:
 <div class="seat-card">
   <div class="seat-top">
     <div><div class="seat-name">{esc(seat_label(seat_id, district))}</div>
-      <div class="seat-meta">{esc(province)} province &middot; {len(seat)} candidates &middot; {split_text}</div></div>
+      <div class="seat-meta">{esc(province)} &middot; {len(seat)} candidates &middot; {split_text}</div></div>
     {pill}
   </div>
   <div class="facts">
@@ -337,8 +353,8 @@ with tab_seats:
                         ("Education", "hide-sm"), ("Win probability", "num"), ("Result", "")], rows, classes))
     if len(seat) > 10:
         st.toggle(f"Show all {len(seat)} candidates", key=f"all_{seat_id}")
-    st.caption("Every probability here comes from a model that never saw this seat's result. Each candidate "
-               "is scored on their own, so the numbers in a seat do not add up to 100%.")
+    st.caption("Scored by a model that never saw this seat's result. Each candidate is scored on their own, "
+               "so a seat need not add up to 100%.")
 
     with st.expander(f"All {len(swing)} swing seats"):
         st.markdown(
@@ -364,8 +380,7 @@ with tab_seats:
 with tab_try:
     left, right = st.columns([1.15, 1], gap="large")
     with left:
-        st.html('<div class="section-title">Candidate details</div>'
-                '<div class="section-note">Everything here is public once nominations close.</div>')
+        st.html('<div class="section-title">Candidate details</div>')
         with st.container(border=True):
             a, b = st.columns(2)
             party = a.selectbox("Party", list(config.PARTY_LABELS), format_func=lambda k: config.PARTY_LABELS[k])
@@ -408,8 +423,6 @@ with tab_try:
     with right:
         st.html(f"""
 <div class="section-title">Prediction</div>
-<div class="section-note">The campaign office looks hardest at its own candidates between
-{config.SWING_LOW:.0%} and {config.SWING_HIGH:.0%}.</div>
 <div class="result-card">
   <div class="label">Win probability</div>
   <div class="big">{pct(p)}</div>
@@ -418,34 +431,32 @@ with tab_try:
     <div class="zone" style="left:{config.SWING_LOW * 100}%;width:{(config.SWING_HIGH - config.SWING_LOW) * 100}%"></div>
     <div class="mark" style="left:calc({min(p, 0.995) * 100:.1f}% - 1px)"></div>
   </div>
-  <div class="band-labels"><span>0%</span><span class="mid" style="left:{(config.SWING_LOW + config.SWING_HIGH) * 50}%">Close race band</span><span>100%</span></div>
+  <div class="band-labels"><span>0%</span><span class="mid" style="left:{(config.SWING_LOW + config.SWING_HIGH) * 50}%">Close race {config.SWING_LOW:.0%}–{config.SWING_HIGH:.0%}</span><span>100%</span></div>
   <div class="action">{esc(result['recommended_action'].split('. ', 1)[1] if result['band'] == 'close race' else result['recommended_action'])}</div>
 </div>
 """)
         st.html('<div class="section-title" style="margin-top:22px">What moves this prediction</div>'
-                f'<div class="section-note">Change in probability when one input is reset to the most common 2079 '
-                f'value ({GROUP_SHORT[typical["party_group"]]}, age {typical["age"]:.0f}, '
-                f'{typical["n_candidates"]:.0f} candidates). Blue raises the chance, grey lowers it.</div>')
+                '<div class="section-note">Change when one input is reset to the typical 2079 value.</div>')
         if contrib.empty:
             st.caption("No single input moves the probability by more than half a point.")
         else:
             chart = alt.Chart(contrib).mark_bar(cornerRadiusEnd=3, height=16).encode(
                 x=alt.X("change:Q", title=None, axis=alt.Axis(format="+.0%", tickCount=5)),
-                y=alt.Y("input:N", sort=None, title=None, axis=alt.Axis(labelLimit=220, labelPadding=8)),
+                y=alt.Y("input:N", sort=None, title=None, axis=alt.Axis(labelLimit=240, labelPadding=10)),
                 color=alt.Color("direction:N", scale=alt.Scale(domain=["Raises chance", "Lowers chance"],
                                                                range=[ACCENT, MUTED]),
                                 legend=None),
                 tooltip=[alt.Tooltip("input:N", title="Input"), alt.Tooltip("change:Q", format="+.1%", title="Change")],
             ).properties(height=36 * len(contrib) + 40).configure_view(stroke=None).configure_axis(
-                grid=False, domainColor="#e2e5ea", labelColor="#4a5361", labelFontSize=12.5, tickColor="#e2e5ea",
-            ).configure_legend(labelColor="#4a5361", labelFontSize=12.5)
+                grid=False, domainColor="#e2e5ea", labelColor="#4a5361", labelFontSize=14, labelFont="Inter", tickColor="#e2e5ea",
+            ).configure_legend(labelColor="#4a5361", labelFontSize=14)
             st.altair_chart(chart, width="stretch")
 
 # ---------------- How the model works ----------------
 with tab_how:
     st.html('<div class="section-title">Baselines against the model</div>'
-            '<div class="section-note">CV is 5 grouped folds over the 123 training seats. Test is the 42 held-out '
-            'seats, opened once. Top-1 is the share of seats where the highest-scoring candidate won.</div>')
+            '<div class="section-note">CV: 5 grouped folds over 123 seats. Test: 42 held-out seats, opened once. '
+            'Top-1: seats where the top-scored candidate won.</div>')
     names = [
         ("baseline_constant_nobody_wins", "Constant: nobody wins"),
         ("baseline_rule_A_big3_win", "Rule A: any Congress, UML or Maoist candidate wins"),
@@ -466,7 +477,7 @@ with tab_how:
         r = results.loc[run]
         if pd.isna(r["test_pr_auc"]):
             rows.append([esc(label), fmt(r["cv_pr_auc_mean"], "auc"), fmt(r["cv_top1_mean"], "pct"),
-                         ("Tuning run only. The test seats were opened once, for the final model.", 5)])
+                         ("Tuning run only, not scored on the test seats", 5)])
             classes.append("")
             continue
         rows.append([esc(label), fmt(r["cv_pr_auc_mean"], "auc"), fmt(r["cv_top1_mean"], "pct"),
@@ -483,39 +494,38 @@ with tab_how:
     left, right = st.columns([1.1, 1], gap="large")
     with left:
         st.html('<div class="section-title">What the model relies on</div>'
-                '<div class="section-note">Drop in test PR-AUC when one input is shuffled. Party does most of the '
-                'work. Education and age add almost nothing once party is known.</div>')
+                '<div class="section-note">Drop in test PR-AUC when one input is shuffled. Party does most of the work.</div>')
         importance = pd.read_csv(config.REPORTS_DIR / "permutation_importance.csv")
         importance["input"] = importance["feature"].map(INPUT_LABELS)
         importance["shown"] = importance["importance_mean"].clip(lower=0)
         chart = alt.Chart(importance).mark_bar(color=ACCENT, cornerRadiusEnd=3, height=14).encode(
             x=alt.X("shown:Q", title=None, axis=alt.Axis(format=".2f", tickCount=5)),
-            y=alt.Y("input:N", sort="-x", title=None, axis=alt.Axis(labelLimit=220, labelPadding=8)),
+            y=alt.Y("input:N", sort="-x", title=None, axis=alt.Axis(labelLimit=240, labelPadding=10)),
             tooltip=[alt.Tooltip("input:N", title="Input"),
                      alt.Tooltip("importance_mean:Q", format=".3f", title="Mean drop"),
                      alt.Tooltip("importance_std:Q", format=".3f", title="Std")],
         ).properties(height=320).configure_view(stroke=None).configure_axis(
-            grid=False, domainColor="#e2e5ea", labelColor="#4a5361", labelFontSize=12.5, tickColor="#e2e5ea")
+            grid=False, domainColor="#e2e5ea", labelColor="#4a5361", labelFontSize=14, labelFont="Inter", tickColor="#e2e5ea")
         st.altair_chart(chart, width="stretch")
     with right:
         st.html(f"""
 <div class="section-title">How swing seats are picked</div>
-<div class="section-note" style="color:var(--ink-2)">A seat is a swing seat when the model's top two candidates are
+<div class="body">A seat is a swing seat when the model's top two candidates are
 within {gap_points} points of each other. That gives {len(swing)} of 165 seats, about the
 {config.CAMPAIGN_CAPACITY_SEATS} an office can support.</div>
-<div class="section-title" style="margin-top:18px">Limitations</div>
+<div class="section-title" style="margin-top:28px">Limitations</div>
 <ul class="limits">
   <li>One election of training data, so the model can only repeat 2079's party strengths. It has not been tested on later elections.</li>
   <li>The test set is 42 seats. On CV the model only ties Rule B at picking each seat's winner.</li>
   <li>Women candidates get much weaker predictions (PR-AUC 0.25 against 0.61 for men).</li>
   <li>No polls or local results. Only the nomination form and who else is standing.</li>
 </ul>
-<div class="section-title" style="margin-top:18px">Monitoring</div>
-<div class="section-note" style="color:var(--ink-2)">Before the next election, compare the new nomination list with the
+<div class="section-title" style="margin-top:28px">Monitoring</div>
+<div class="body">Before the next election, compare the new nomination list with the
 training seats using PSI. See MONITORING.md in the repository.</div>
 """)
 
-    st.html(f"""<div class="foot">Data: Election Commission Nepal, House of Representatives FPTP election results 2079,
+    st.html(f"""<div class="foot">Data: Election Commission Nepal, House of Representatives first-past-the-post results 2079 (2022),
 result.election.gov.np, accessed 26 November 2026. Candidate names are public candidacy information and are never a
 model input. Model {esc(meta['model_version'])} ({esc(meta['model_family'].replace('_', ' '))}), MLflow run
 {esc(meta['mlflow_run_id'][:8])}.</div>""")
