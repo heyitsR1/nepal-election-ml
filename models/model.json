@@ -3,13 +3,13 @@
   "model_version": "1.0.0",
   "model_family": "random_forest",
   "description": "Probability that this candidate wins their FPTP seat in a Nepal House of Representatives election, scored after nominations close and before voting.",
-  "trained_at_utc": "2026-11-26T13:18:53+00:00",
+  "trained_at_utc": "2026-11-26T14:50:39+00:00",
   "training_rows": 1721,
   "training_seats": 123,
   "training_data": "ECN 2079 (2022) FPTP candidates, training constituencies only",
   "data_md5_2079": "27dcfdfaeb659370620ed5e2ce3780da",
-  "git_commit": "6583f9ea2799a69c1b3e85018597a68305ebc9b0",
-  "mlflow_run_id": "f56fa8792ae14e99bb9a388de7d0d557",
+  "git_commit": "9ed823a953079a7e52773c1914b65fb37b7b91d1-dirty",
+  "mlflow_run_id": "db02c58cbbd6400c86847cce430471af",
   "input_features": [
     "party_group",
     "gender",
@@ -44,6 +44,8 @@
     0.3,
     0.6
   ],
+  "swing_seat_gap": 0.08,
+  "heldout_swing_seats": 42,
   "capacity_seats": 40,
   "test_metrics": {
     "pr_auc": 0.6466,

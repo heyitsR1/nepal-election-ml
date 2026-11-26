@@ -10,7 +10,7 @@ Steps:
  5. pick the best family by CV PR-AUC, choose the threshold on out-of-fold predictions
  6. touch the test seats once, run slice analysis and permutation importance
  7. save models/model.joblib + model.json, check the round trip, register the model
- 8. score the 2082 election with the 2079 model and measure drift (PSI)
+ 8. drift check: PSI between the training seats and the held-out test seats, plus one simulated shift
 """
 import json
 import subprocess
@@ -57,7 +57,6 @@ def git_commit():
 def lineage_tags():
     return {
         "data_md5_2079": data.file_md5(config.RAW_2079),
-        "data_md5_2082": data.file_md5(config.RAW_2082),
         "git_commit": git_commit(),
         "split": f"GroupShuffleSplit by seat, test_share={config.TEST_SHARE}, seed={config.SEED}",
         "cv": f"GroupKFold({config.CV_FOLDS}) by seat",
@@ -132,7 +131,7 @@ def main():
     print("lineage:", tags)
 
     # 1. data and split
-    df = data.load_clean(2079)
+    df = data.load_clean()
     train_df, test_df = data.split_by_seat(df)
     X_train, y_train, g_train = train_df[config.RAW_INPUT_FEATURES], train_df[config.TARGET], train_df[config.GROUP_COL]
     X_test, y_test = test_df[config.RAW_INPUT_FEATURES], test_df[config.TARGET]
@@ -225,7 +224,8 @@ def main():
         mlflow.log_params({"model": best_family, "threshold": round(threshold, 4), "seed": config.SEED,
                            "features": ",".join(config.RAW_INPUT_FEATURES),
                            "capacity_seats": config.CAMPAIGN_CAPACITY_SEATS,
-                           "swing_band": f"{config.SWING_LOW}-{config.SWING_HIGH}"})
+                           "swing_band": f"{config.SWING_LOW}-{config.SWING_HIGH}",
+                           "swing_seat_gap": config.SWING_GAP})
         mlflow.log_params({k: v for k, v in final_model.named_steps["model"].get_params().items()
                            if k in ("C", "learning_rate", "max_depth", "max_iter", "l2_regularization",
                                     "min_samples_leaf", "max_features", "n_estimators")})
@@ -255,6 +255,18 @@ def main():
         swing_all = heldout[(heldout["p_win"] >= config.SWING_LOW) & (heldout["p_win"] <= config.SWING_HIGH)]
         mlflow.log_metrics({"heldout_swing_band_n": len(swing_all),
                             "heldout_swing_band_win_rate": float(swing_all[config.TARGET].mean())})
+
+        seats = evaluate.seat_table(heldout, heldout["p_win"].values)
+        seats.to_csv(config.REPORTS_DIR / "seat_table_2079.csv", index=False)
+        mlflow.log_artifact(str(config.REPORTS_DIR / "seat_table_2079.csv"))
+        close = seats[seats["swing"]]
+        mlflow.log_metrics({
+            "heldout_swing_seats_n": len(close),
+            "heldout_swing_seats_favourite_won": float(close["favourite_won"].mean()),
+            "heldout_swing_seats_top_two_won": float((close["favourite_won"] + close["runner_up_won"]).mean()),
+            "heldout_other_seats_favourite_won": float(seats.loc[~seats["swing"], "favourite_won"].mean()),
+        })
+        print(f"swing seats (top two within {config.SWING_GAP:.2f}): {len(close)}")
 
         # figures
         fig, ax = plt.subplots(figsize=(6, 4.5))
@@ -319,6 +331,8 @@ def main():
             "engineered_features": ["party_province (target-encoded party strength in province)", "edu_missing"],
             "threshold_likely_winner": round(threshold, 4),
             "swing_band": [config.SWING_LOW, config.SWING_HIGH],
+            "swing_seat_gap": config.SWING_GAP,
+            "heldout_swing_seats": int(len(close)),
             "capacity_seats": config.CAMPAIGN_CAPACITY_SEATS,
             "test_metrics": {k: round(v, 4) for k, v in test_metrics.items()},
             "allowed_values": {
@@ -343,30 +357,31 @@ def main():
         client.set_registered_model_alias(config.REGISTERED_MODEL_NAME, "champion", latest.version)
         final_run_id = final_run.info.run_id
 
-    # 8. the "future" check: the 2079 model on the 2082 election
-    future = data.load_clean(2082)
-    with mlflow.start_run(run_name="future_check_2082_drift"):
+    # 8. drift check. There is only one election, so the reference is the training seats and the
+    # "new batch" is the held-out test seats. The same code would compare a future nomination list with training.
+    drift_cols = ["party_group", "gender", "province", "age", "edu_level", "has_experience",
+                  "n_candidates", "n_major_rivals"]
+    reference = heldout[heldout["source"] == "cv"]
+    current = heldout[heldout["source"] == "test"]
+    with mlflow.start_run(run_name="drift_check_train_vs_test"):
         mlflow.set_tags({**tags, "kind": "monitoring", "model_run_id": final_run_id})
-        future_scores = final_model.predict_proba(future[config.RAW_INPUT_FEATURES])[:, 1]
-        future_metrics = evaluate.all_metrics(future, future_scores, threshold)
-        log_test(future_metrics, prefix="2082_")
-        for name, rule in [("ruleA", evaluate.score_rule_a), ("ruleB", evaluate.score_rule_b)]:
-            m = evaluate.all_metrics(future, rule(future), 0.5)
-            mlflow.log_metrics({f"2082_{name}_pr_auc": m["pr_auc"], f"2082_{name}_top1_seat_acc": m["top1_seat_acc"]})
-        future.assign(p_win=future_scores).drop(columns=["candidate_name", "party_name", "edu_raw"]).to_csv(
-            config.REPORTS_DIR / "predictions_2082.csv", index=False)
-
-        drift_cols = ["party_group", "gender", "province", "age", "edu_level", "has_experience",
-                      "n_candidates", "n_major_rivals"]
-        psi = evaluate.psi_table(heldout, future.assign(p_win=future_scores), drift_cols + ["p_win"])
-        psi.to_csv(config.REPORTS_DIR / "psi_2079_vs_2082.csv", index=False)
-        mlflow.log_artifact(str(config.REPORTS_DIR / "psi_2079_vs_2082.csv"))
+        psi = evaluate.psi_table(reference, current, drift_cols + ["p_win"])
+        psi.to_csv(config.REPORTS_DIR / "psi_train_vs_test.csv", index=False)
+        mlflow.log_artifact(str(config.REPORTS_DIR / "psi_train_vs_test.csv"))
         for _, row in psi.iterrows():
             mlflow.log_metric(f"psi_{row['feature']}", row["psi"])
-        flag_rate_change = (future_scores >= threshold).mean() / (heldout["p_win"] >= threshold).mean() - 1
-        mlflow.log_metric("flag_rate_change_vs_2079", flag_rate_change)
-        print("2082:", {k: round(v, 3) for k, v in future_metrics.items()})
+        flag_rate_change = (current["p_win"] >= threshold).mean() / (reference["p_win"] >= threshold).mean() - 1
+        mlflow.log_metric("flag_rate_change_test_vs_train", flag_rate_change)
+
+        # Simulated shift: the 2079 alliance breaks up and Congress, UML and Maoist all stand in every seat.
+        # This is the kind of change the PSI alarm is there to catch before the list is used.
+        shifted = current.copy()
+        is_major = shifted["party_group"].isin(config.MAJOR_PARTIES)
+        shifted["n_major_rivals"] = np.where(is_major, 2, 3)
+        psi_sim = evaluate.psi(reference["n_major_rivals"], shifted["n_major_rivals"])
+        mlflow.log_metric("psi_n_major_rivals_simulated_alliance_breakup", psi_sim)
         print(psi.to_string(index=False))
+        print(f"simulated alliance break-up: PSI n_major_rivals = {psi_sim:.2f}")
 
     pd.DataFrame(results).to_csv(config.REPORTS_DIR / "results_table.csv", index=False)
     (config.REPORTS_DIR / "final_run_id.txt").write_text(final_run_id + "\n")

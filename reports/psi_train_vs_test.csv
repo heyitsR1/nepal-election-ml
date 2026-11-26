@@ -1,0 +1,10 @@
+feature,psi,status
+n_candidates,0.4162592998821301,shifted
+n_major_rivals,0.18467946361694332,watch
+province,0.12418222046189185,watch
+p_win,0.04134688747220496,stable
+party_group,0.02291028710594425,stable
+age,0.02217824262738574,stable
+has_experience,0.015291104136749094,stable
+edu_level,0.014077514803646463,stable
+gender,0.0002814329412821528,stable

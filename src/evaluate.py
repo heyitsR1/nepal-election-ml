@@ -69,6 +69,27 @@ def swing_list(df, scores, party, capacity=config.CAMPAIGN_CAPACITY_SEATS):
     return mine.sort_values("distance_from_coinflip").head(capacity)
 
 
+def seat_table(df, scores):
+    """One row per seat: the favourite, the runner-up and the gap between them.
+    A seat is a swing seat when the top two are within config.SWING_GAP of each other."""
+    tmp = df.copy()
+    tmp["p_win"] = np.asarray(scores, dtype=float)
+    tmp = tmp.sort_values([config.GROUP_COL, "p_win"], ascending=[True, False])
+    first = tmp.groupby(config.GROUP_COL).nth(0).set_index(config.GROUP_COL)
+    second = tmp.groupby(config.GROUP_COL).nth(1).set_index(config.GROUP_COL)
+    out = pd.DataFrame({
+        "favourite_party": first["party_group"],
+        "p_favourite": first["p_win"],
+        "favourite_won": first[config.TARGET],
+        "runner_up_party": second["party_group"],
+        "p_runner_up": second["p_win"],
+        "runner_up_won": second[config.TARGET],
+    })
+    out["gap"] = out["p_favourite"] - out["p_runner_up"]
+    out["swing"] = out["gap"] < config.SWING_GAP
+    return out.reset_index()
+
+
 def swing_summary(df, scores):
     """For each big party: how many seats land in the swing band, and how many of those it really won."""
     rows = []

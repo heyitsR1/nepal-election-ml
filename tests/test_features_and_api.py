@@ -34,10 +34,20 @@ def test_education_ladder_handles_messy_spellings():
     assert data.map_education("") is None
 
 
-@pytest.mark.skipif(not config.RAW_2082.exists(), reason="raw ECN files not downloaded (python scripts/download_data.py)")
-def test_2082_age_comes_from_swapped_dob_column():
-    df = data.clean(data.load_raw(2082), 2082)
+@pytest.mark.skipif(not config.RAW_2079.exists(), reason="raw ECN file not downloaded (python scripts/download_data.py)")
+def test_cleaning_raw_file_matches_processed():
+    df = data.clean(data.load_raw())
+    assert len(df) == 2411 and df["seat_id"].nunique() == 165 and df["won"].sum() == 165
     assert df["age"].between(25, 100).all()
+    assert "candidate_name" in df and not any(c in df for c in ["FATHER_NAME", "SPOUCE_NAME", "ADDRESS"])
+
+
+def test_swing_seats_use_the_top_two_gap():
+    df = pd.DataFrame({"seat_id": ["a", "a", "a", "b", "b"], "party_group": ["congress", "uml", "rsp", "uml", "rpp"],
+                       "won": [0, 1, 0, 1, 0]})
+    seats = evaluate.seat_table(df, [0.40, 0.35, 0.10, 0.70, 0.20]).set_index("seat_id")
+    assert seats.loc["a", "swing"] and not seats.loc["b", "swing"]
+    assert seats.loc["a", "gap"] == pytest.approx(0.05)
 
 
 def test_engineered_features():
@@ -62,7 +72,7 @@ def test_predict_valid():
     assert response.status_code == 200
     body = response.json()
     assert 0 <= body["win_probability"] <= 1
-    assert body["band"] in {"out of reach", "swing seat", "likely win"}
+    assert body["band"] in {"out of reach", "close race", "likely win"}
 
 
 def test_predict_rejects_bad_input():

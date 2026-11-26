@@ -16,9 +16,8 @@ def file_md5(path):
     return hashlib.md5(open(path, "rb").read()).hexdigest()
 
 
-def load_raw(year):
-    path = config.RAW_2079 if str(year) == "2079" else config.RAW_2082
-    with open(path, encoding="utf-8") as f:
+def load_raw():
+    with open(config.RAW_2079, encoding="utf-8") as f:
         return pd.DataFrame(json.load(f))
 
 
@@ -33,8 +32,7 @@ def map_party(name):
         return "congress"
     if "एमाले" in name or "एकीकृत मार्क्सवादी लेनिनवादी" in name:
         return "uml"
-    # 2082: Maoist Centre merged with others into "Nepali Communist Party", so it is treated as the successor
-    if "माओवादी केन्द्र" in name or name == "नेपाली कम्युनिष्ट पार्टी":
+    if "माओवादी केन्द्र" in name:
         return "maoist"
     if "एकिकृत समाजबादी" in name:
         return "unified_socialist"
@@ -102,12 +100,11 @@ def has_text(value):
     return str(value or "").strip().lower() not in EMPTY_TEXT
 
 
-def clean(raw, year):
-    """Turn one raw ECN file into a tidy table. Family names and addresses are not carried over.
+def clean(raw):
+    """Turn the raw ECN file into a tidy table. Family names and addresses are not carried over.
     The candidate's own name is public candidacy info, kept only for display in the app."""
-    year = str(year)
     df = pd.DataFrame()
-    df["year"] = [int(year)] * len(raw)
+    df["year"] = [2079] * len(raw)
     df["district_code"] = raw["DistrictCd"].astype(int)
     df["seat_id"] = df["district_code"].astype(str) + "-" + raw["SCConstID"].astype(str)
     df["province"] = raw["State"].astype(int).map(config.PROVINCES)
@@ -117,11 +114,7 @@ def clean(raw, year):
     df["party_group"] = df["party_name"].map(map_party)
     df["gender"] = raw["Gender"].map(GENDER_MAP)
 
-    # In the 2082 file the ECN swapped the columns: DOB holds the age and AGE holds the birth date.
-    if year == "2079":
-        df["age"] = pd.to_numeric(raw["Age"], errors="coerce")
-    else:
-        df["age"] = pd.to_numeric(raw["DOB"], errors="coerce")
+    df["age"] = pd.to_numeric(raw["Age"], errors="coerce")
 
     df["edu_raw"] = raw["QUALIFICATION"].fillna("").str.strip()
     df["edu_level"] = df["edu_raw"].map(map_education)
@@ -146,19 +139,17 @@ def clean(raw, year):
     return df
 
 
-def load_clean(year):
-    path = config.CLEAN_2079 if str(year) == "2079" else config.CLEAN_2082
-    if not path.exists():
+def load_clean():
+    if not config.CLEAN_2079.exists():
         build_processed()
-    return pd.read_csv(path)
+    return pd.read_csv(config.CLEAN_2079)
 
 
 def build_processed():
     config.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-    for year, out in [("2079", config.CLEAN_2079), ("2082", config.CLEAN_2082)]:
-        df = clean(load_raw(year), year)
-        df.to_csv(out, index=False)
-        print(f"{year}: {len(df)} rows, {df['won'].sum()} winners, {df['seat_id'].nunique()} seats -> {out.name}")
+    df = clean(load_raw())
+    df.to_csv(config.CLEAN_2079, index=False)
+    print(f"2079: {len(df)} rows, {df['won'].sum()} winners, {df['seat_id'].nunique()} seats -> {config.CLEAN_2079.name}")
 
 
 def split_by_seat(df, test_share=config.TEST_SHARE, seed=config.SEED):

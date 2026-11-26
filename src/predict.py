@@ -30,8 +30,8 @@ def recommend(p_win):
     if p_win < config.SWING_LOW:
         return "out of reach", "Low chance even with extra help. Do not spend star campaigners here."
     if p_win <= config.SWING_HIGH:
-        return "swing seat", "Close race. Put this seat on the list for star campaigners and extra money."
-    return "likely win", "Already strong. Light support is enough, save the budget for swing seats."
+        return "close race", "Close race. Put this seat on the list for star campaigners and extra money."
+    return "likely win", "Already strong. Light support is enough, save the budget for close races."
 
 
 def predict(records):

@@ -9,9 +9,7 @@ REPORTS_DIR = ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
 
 RAW_2079 = RAW_DIR / "ecn_2079_fptp_candidates.json"
-RAW_2082 = RAW_DIR / "ecn_2082_fptp_candidates.json"
 CLEAN_2079 = PROCESSED_DIR / "candidates_2079_clean.csv"
-CLEAN_2082 = PROCESSED_DIR / "candidates_2082_clean.csv"
 
 MODEL_PATH = MODELS_DIR / "model.joblib"
 META_PATH = MODELS_DIR / "model.json"
@@ -26,9 +24,12 @@ CV_FOLDS = 5
 
 # The campaign office can put star campaigners and extra money into about this many seats.
 CAMPAIGN_CAPACITY_SEATS = 40
-# A seat is a "swing seat" for the party when its own candidate's win probability is in this band.
+# A candidate is "in play" for their own party when their win probability is in this band (the charter's band).
 SWING_LOW = 0.30
 SWING_HIGH = 0.60
+# A seat is a "swing seat" when its top two candidates are within this many points of each other.
+# 0.08 was picked so that roughly CAMPAIGN_CAPACITY_SEATS of the 165 seats qualify (42 on held-out scores).
+SWING_GAP = 0.08
 
 TARGET = "won"
 GROUP_COL = "seat_id"
@@ -49,7 +50,7 @@ MAJOR_PARTIES = ["congress", "uml", "maoist"]
 PARTY_LABELS = {
     "congress": "Nepali Congress",
     "uml": "CPN (UML)",
-    "maoist": "CPN (Maoist Centre) / Nepali Communist Party (2082 merger)",
+    "maoist": "CPN (Maoist Centre)",
     "unified_socialist": "CPN (Unified Socialist)",
     "rsp": "Rastriya Swatantra Party (RSP)",
     "rpp": "Rastriya Prajatantra Party (RPP)",
