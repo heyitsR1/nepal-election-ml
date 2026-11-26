@@ -13,6 +13,9 @@ It would need fresh signals such as polls or local-election results before it co
 * Final model: random forest, **MLflow run ID `f56fa8792ae14e99bb9a388de7d0d557`**, registered as
   `nepal-fptp-candidate-win` version 1 with alias `champion`. `mlflow.db` is git-ignored, so on a fresh clone
   `python src/train.py` rebuilds the tracker with new run IDs. The committed `models/model.json` records the run it came from.
+* **Live demo:** (add URL) · Deploy your own copy on Streamlit Community Cloud with
+  [this one-click link](https://share.streamlit.io/deploy?repository=heyitsR1/nepal-election-ml&branch=main&mainModule=app/ui.py)
+  (pick **Python 3.12** under Advanced settings).
 * Charter: [CHARTER.md](CHARTER.md) · Monitoring: [MONITORING.md](MONITORING.md) · Data: [data/README.md](data/README.md)
 * Report: [reports/report.md](reports/report.md) ([PDF](reports/report.pdf)) · Slides: [reports/slides.md](reports/slides.md) ([PDF](reports/slides.pdf))
 
@@ -28,6 +31,11 @@ band, up to about 40 seats. Details are in [CHARTER.md](CHARTER.md).
 Election Commission Nepal FPTP results for 2079 (2022, 2,411 candidates) and 2082 (2026, 3,405 candidates), with 165 seats
 each. The data was accessed on 2026-11-26 and the MD5 hashes are in [data/README.md](data/README.md). There is no explicit
 licence. It is public government data, cited to ECN. 2079 is the training data. 2082 is the "future" slice for the drift check.
+
+The raw ECN files also list each candidate's father's name, spouse's name and address. Those files are **not** in this
+repository or its history. `python scripts/download_data.py` downloads them from ECN into `data/raw/` and checks the MD5s.
+The cleaned files in `data/processed/` are committed. They keep the candidate's name, party and constituency (public
+candidacy information, shown in the app but never used as a feature) and drop the family and address fields.
 
 ## Results
 
@@ -52,6 +60,36 @@ Honest reading: the model clearly ranks candidates better than the rules overall
 On CV it is only level with Rule B at picking each seat's single winner. The test-set gain in top-1 comes from 42 seats,
 which is a small sample.
 
+## Streamlit app
+
+`app/ui.py` loads `models/model.joblib` through `src/predict.py`, so it runs on its own without the FastAPI service.
+It has four tabs.
+
+* **Seat explorer.** Pick a province, district and constituency from 2079 and see every candidate ranked by win
+  probability, with party in English, age, education, the real winner marked, and whether it is a swing seat (top candidate
+  between 30% and 60%). These are held-out scores: out-of-fold for training seats and the final model for test seats, so no
+  seat is scored by a model that saw its result.
+* **Try a candidate.** Enter party, gender, province, district, age, education, experience and the number of rivals. You get
+  the win probability, the recommended action for the campaign office, a chart of which inputs move this one prediction,
+  and the permutation importance from the test seats.
+* **2082 reality check.** The same model scored on the 2082 nomination lists. It shows the drop from 67% to 10% of seats,
+  seats by party (2079 actual, the model's 2082 favourites, 2082 actual) and the PSI drift table.
+* **About.** The decision, baselines against the model, limitations and the data citation.
+
+![Seat explorer](reports/screenshots/streamlit_ui.png)
+
+More screenshots: [try a candidate](reports/screenshots/streamlit_try_candidate.png),
+[2082 reality check](reports/screenshots/streamlit_2082_reality_check.png), [about](reports/screenshots/streamlit_about.png).
+
+### Deploy on Streamlit Community Cloud
+
+1. Open the [deploy link](https://share.streamlit.io/deploy?repository=heyitsR1/nepal-election-ml&branch=main&mainModule=app/ui.py)
+   and sign in with GitHub. The repository, branch `main` and main file `app/ui.py` are filled in.
+2. Under **Advanced settings**, pick **Python 3.12**. The pins in `requirements.txt` are tested on 3.12.
+3. Deploy, then paste the app URL into the "Live demo" line at the top of this README.
+
+Everything the app reads is committed: `models/`, `data/processed/` and the CSVs in `reports/`. No secrets are needed.
+
 ## How to run (about 5 minutes)
 
 ```bash
@@ -59,26 +97,29 @@ which is a small sample.
 uv venv --python 3.12 .venv && source .venv/bin/activate
 uv pip install -r requirements.txt          # or: python3.12 -m venv .venv && pip install -r requirements.txt
 
-# 2. data -> data/processed/   (already committed, this just rebuilds it)
+# 2. app only (no training needed, uses the committed model and data)
+streamlit run app/ui.py                                  # http://localhost:8501
+
+# 3. raw data from ECN -> data/raw/ (git-ignored), then rebuild data/processed/
+python scripts/download_data.py
 python -m src.data
 
-# 3. train, log every run to MLflow, save models/model.joblib + model.json (~1 minute)
+# 4. train, log every run to MLflow, save models/model.joblib + model.json (~1 minute)
 python src/train.py
 mlflow ui --backend-store-uri sqlite:///mlflow.db        # http://127.0.0.1:5000
 
-# 4. serve
+# 5. serve the API
 uvicorn app.api:app --reload                             # http://127.0.0.1:8000/docs
-streamlit run app/ui.py                                  # http://localhost:8501
 python -m src.predict                                    # one prediction from the command line
 
-# 5. tests
+# 6. tests (the 2082 age test is skipped until step 3 has run)
 pytest -q
 
-# 6. notebooks (register the venv kernel once)
+# 7. notebooks (register the venv kernel once, needs step 3)
 python -m ipykernel install --sys-prefix --name nepal-election
 jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=nepal-election notebooks/*.ipynb
 
-# 7. containers (API on :8000, UI on :8501)
+# 8. containers (API on :8000, UI on :8501)
 docker compose up --build
 ```
 
@@ -99,12 +140,13 @@ To reload the registered model from MLflow instead of joblib:
 Own layout, following the course template.
 
 ```
-CHARTER.md  MONITORING.md  requirements.txt  Dockerfile  docker-compose.yml
-data/       raw/ (ECN JSON, frozen), processed/ (clean CSVs, no personal columns), README.md
+CHARTER.md  MONITORING.md  requirements.txt  Dockerfile  docker-compose.yml  .streamlit/config.toml
+data/       raw/ (ECN JSON, git-ignored), processed/ (clean CSVs, no family or address columns), README.md
+scripts/    download_data.py (fetches data/raw/ from ECN and checks the MD5s)
 notebooks/  01_data_audit_eda, 02_baselines_modelling, 03_evaluation_error_analysis
 src/        config, data, features, train, evaluate, predict
 models/     model.joblib (full pipeline), model.json (metadata)
-app/        api.py (FastAPI), ui.py (Streamlit)
-tests/      pytest for cleaning, features and the API
+app/        api.py (FastAPI), ui.py (Streamlit, runs on its own)
+tests/      pytest for cleaning, features, the API and the Streamlit app
 reports/    report, slides, figures, screenshots, CSV outputs from train.py
 ```

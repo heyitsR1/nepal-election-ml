@@ -88,7 +88,7 @@ The PDF version is `reports/slides.pdf`. Timings add up to about 10 minutes.
 
 **Slide 13** · Live demo
 
-**Say (2 min):** (1) `docker compose up`, then open localhost:8501 and predict a Congress candidate in Jhapa: 45%, swing seat. (2) Switch to a woman independent and watch it drop to out of reach. (3) Open localhost:8000/docs and send a bad district to show the 422 error. (4) Open MLflow, show the compare view, then the FINAL run with data hash and git commit, then the registered model with the `champion` alias.
+**Say (2 min):** (1) Open the Streamlit app (the live link in the README, or `docker compose up` and localhost:8501). In the seat explorer, pick Bagmati, Kathmandu, Kathmandu 1: every candidate ranked, the winner marked, and a swing seat. (2) In "Try a candidate", the default is a Congress candidate in Jhapa: 45%, swing seat. Switch to a woman independent and watch it drop to out of reach, and point at the bars that show party doing most of the work. (3) Open the 2082 tab: the model expected Congress everywhere and RSP won 125. (4) Open localhost:8000/docs and send a bad district to show the 422 error. (5) Open MLflow, show the compare view, then the FINAL run with data hash and git commit, then the registered model with the `champion` alias.
 *Backup if Docker fails:* `uvicorn app.api:app` and `streamlit run app/ui.py` from the venv, or the screenshots in `reports/screenshots/`.
 
 ---
