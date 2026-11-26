@@ -136,7 +136,9 @@ def clean(raw, year):
 
     # Post-count columns. Kept only so the notebook can show the leakage, never used as features.
     df["votes_received"] = pd.to_numeric(raw["TotalVoteReceived"], errors="coerce")
-    df["rank"] = pd.to_numeric(raw["Rank"], errors="coerce")
+    # ECN's own Rank column is "1" for every candidate, so the vote rank is rebuilt from the votes.
+    df["rank"] = df.groupby("seat_id")["votes_received"].rank(ascending=False, method="min")
+    df["vote_share"] = df["votes_received"] / df.groupby("seat_id")["votes_received"].transform("sum")
 
     df["won"] = (raw["Remarks"] == "Elected").astype(int)
     return df

@@ -5,7 +5,7 @@
 Steps:
  1. load the cleaned 2079 data and split whole constituencies into train / test
  2. log the baselines (constant, Rule A, Rule B, party-only logistic regression)
- 3. log the leakage demo (vote count and rank included) so the trap is on record
+ 3. log the leakage demo (vote count, vote share and rank included) so the trap is on record
  4. tune three model families with grouped 5-fold CV on the training seats
  5. pick the best family by CV PR-AUC, choose the threshold on out-of-fold predictions
  6. touch the test seats once, run slice analysis and permutation importance
@@ -182,7 +182,7 @@ def main():
                                        numeric_features=config.NUMERIC_FEATURES + config.LEAKY_COLS)
         oof = cross_val_predict(leaky, train_df[leaky_cols], y_train, cv=folds, method="predict_proba")[:, 1]
         pr, top1 = fold_metrics(train_df, oof, folds)
-        mlflow.log_params({"model": "HistGradientBoosting", "features": "all + votes_received + rank"})
+        mlflow.log_params({"model": "HistGradientBoosting", "features": "all + votes_received + vote_share + rank"})
         log_cv(pr, top1)
         print(f"leakage demo: CV PR-AUC {pr.mean():.3f} (this is why those columns are dropped)")
 

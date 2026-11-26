@@ -34,7 +34,7 @@ TARGET = "won"
 GROUP_COL = "seat_id"
 
 # Columns written only after the count. Never used as features.
-LEAKY_COLS = ["votes_received", "rank"]
+LEAKY_COLS = ["votes_received", "vote_share", "rank"]
 
 CATEGORICAL_FEATURES = ["party_group", "gender", "province", "district"]
 NUMERIC_FEATURES = ["age", "edu_level", "edu_missing", "has_experience", "n_candidates", "n_major_rivals"]
