@@ -1,4 +1,5 @@
 # Python 3.12. Pinned so `pip install -r requirements.txt` gives the same results as the report.
+# Also used by Streamlit Community Cloud (pick Python 3.12 in the deploy settings).
 numpy==2.5.5
 pandas==3.1.1
 scipy==1.18.1
@@ -14,6 +15,7 @@ pydantic==2.14.4
 httpx==0.28.1
 requests==2.34.2
 streamlit==1.67.0
+altair==6.3.0
 pytest==9.2.0
 jupyter==1.1.1
 ipykernel==7.4.0
