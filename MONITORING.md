@@ -15,7 +15,7 @@ training seats with the held-out test seats. Before the next election, point it 
 | Realised performance | Counting day | Top-1 seat accuracy below Rule B, or PR-AUC below the charter's 0.55 | Write a post-mortem and retrain on the new election before the next one | Data analyst |
 
 **What the current check shows.** Between the 123 training seats and the 42 test seats, most inputs and the predicted
-probability are stable (PSI below 0.1). `n_candidates` has a PSI of 0.42 because the test seats happen to be more
+probability are stable (PSI below 0.1). The rival count (0.18) and province (0.12) are in the watch zone. `n_candidates` has a PSI of 0.42 because the test seats happen to be more
 crowded, with about 16 candidates per seat against 14. The test scores held up anyway, which is why a PSI alarm means
 "review" and not "stop". A simulated alliance break-up, where Congress, UML and Maoist all stand in every seat, gives
 `n_major_rivals` a PSI of 7.6. A change like that would be caught on nomination day, before any vote is counted.
