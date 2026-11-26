@@ -1,9 +1,9 @@
-"""Download the two raw ECN result files into data/raw/ and check their MD5s.
+"""Download the raw ECN 2079 result file into data/raw/ and check its MD5.
 
-    python scripts/download_data.py            (skips files that already exist)
+    python scripts/download_data.py            (skips the file if it already exists)
     python scripts/download_data.py --force    (downloads again)
 
-The raw files hold candidates' family names and addresses, so they are git-ignored
+The raw file holds candidates' family names and addresses, so it is git-ignored
 and fetched from the Election Commission instead of being committed.
 """
 import argparse
@@ -18,10 +18,9 @@ RAW_DIR = ROOT / "data" / "raw"
 HOME = "https://result.election.gov.np/"
 HANDLER = HOME + "Handlers/SecureJson.ashx?file=JSONFiles/ElectionResultCentral{year}.txt"
 
-# Hashes of the copies used in the report (accessed 2026-11-26). See data/README.md.
+# Hash of the copy used in the report (accessed 2026-11-26). See data/README.md.
 EXPECTED_MD5 = {
     "2079": "27dcfdfaeb659370620ed5e2ce3780da",
-    "2082": "3de928194086fdf1b04397e1d46013fa",
 }
 
 
