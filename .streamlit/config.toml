@@ -1,9 +1,20 @@
 [theme]
 base = "light"
-primaryColor = "#2a78d6"
+primaryColor = "#1f4e8c"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f5f7"
+textColor = "#1b1f27"
+borderColor = "#e2e5ea"
+showWidgetBorder = true
+baseRadius = "8px"
+baseFontSize = 15
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFontWeights = 600
+chartCategoricalColors = ["#1f4e8c", "#9aa3ae", "#5b84c4", "#c8ced6"]
 
 [client]
-toolbarMode = "minimal"
+toolbarMode = "viewer"
+showSidebarNavigation = false
 
 [browser]
 gatherUsageStats = false

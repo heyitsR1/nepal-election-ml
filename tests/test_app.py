@@ -6,12 +6,10 @@ from streamlit.testing.v1 import AppTest
 APP = str(Path(__file__).resolve().parents[1] / "app" / "ui.py")
 
 
-def test_app_runs_and_shows_2082_drop():
+def test_app_runs_with_three_tabs():
     at = AppTest.from_file(APP, default_timeout=120).run()
     assert not at.exception
-    metrics = {m.label: m.value for m in at.metric}
-    assert metrics["Seats"] == "165"
-    assert metrics["Top pick won (2082)"] == "10%"
+    assert [t.label for t in at.tabs] == ["Seat explorer", "Try a candidate", "How the model works"]
 
 
 def test_changing_province_updates_seat():

@@ -3,6 +3,7 @@ Streamlit Community Cloud. It loads models/model.joblib through src/predict.py.
 
     streamlit run app/ui.py      then open http://localhost:8501
 """
+import html
 import sys
 from pathlib import Path
 
@@ -15,25 +16,23 @@ import streamlit as st
 from src import config, data, evaluate, predict
 from src.features import to_frame
 
-st.set_page_config(page_title="Which seats to fight for? Nepal FPTP", page_icon="🗳️", layout="wide")
+st.set_page_config(page_title="Which seats are worth fighting for? Nepal FPTP 2079", layout="wide")
 
-BLUE, ORANGE, GREY = "#2a78d6", "#eb6834", "#8a8a85"
+ACCENT, MUTED = "#1f4e8c", "#a3abb6"
 
 # English names for the parties that matter. Anything else falls back to its group label.
 PARTY_EN = {
     "नेपाली काँग्रेस": "Nepali Congress",
     "नेपाली कांग्रेस": "Nepali Congress",
     "नेपाल कम्युनिष्ट पार्टी (एमाले)": "CPN (UML)",
-    "नेपाल कम्युनिष्ट पार्टी (एकीकृत मार्क्सवादी लेनिनवादी)": "CPN (UML)",
     "नेपाल कम्युनिष्ट पार्टी (माओवादी केन्द्र)(एकल चुनाव चिन्ह)": "CPN (Maoist Centre)",
-    "नेपाली कम्युनिष्ट पार्टी": "Nepali Communist Party (Maoist Centre merger)",
     "नेपाल कम्युनिस्ट पार्टी (माओवादी)": "CPN (Maoist, Biplav)",
     "नेपाल कम्युनिष्ट पार्टी (एकिकृत समाजबादी)": "CPN (Unified Socialist)",
-    "राष्ट्रिय स्वतन्त्र पार्टी": "Rastriya Swatantra Party (RSP)",
-    "राष्ट्रिय प्रजातन्त्र पार्टी": "Rastriya Prajatantra Party (RPP)",
+    "राष्ट्रिय स्वतन्त्र पार्टी": "Rastriya Swatantra Party",
+    "राष्ट्रिय प्रजातन्त्र पार्टी": "Rastriya Prajatantra Party",
     "राष्ट्रिय प्रजातन्त्र पार्टी नेपाल": "RPP Nepal",
-    "जनता समाजवादी पार्टी, नेपाल": "Janata Samajbadi Party (JSP)",
-    "लोकतान्त्रिक समाजवादी पार्टी, नेपाल": "Loktantrik Samajbadi Party (LSP)",
+    "जनता समाजवादी पार्टी, नेपाल": "Janata Samajbadi Party",
+    "लोकतान्त्रिक समाजवादी पार्टी, नेपाल": "Loktantrik Samajbadi Party",
     "जनमत पार्टी": "Janamat Party",
     "नागरिक उन्मुक्ति पार्टी": "Nagarik Unmukti Party",
     "नेपाल मजदुर किसान पार्टी": "Nepal Workers and Peasants Party",
@@ -47,15 +46,128 @@ PARTY_EN = {
     "स्वतन्त्र": "Independent",
 }
 GROUP_SHORT = {
-    "congress": "Congress", "uml": "UML", "maoist": "Maoist", "unified_socialist": "Unified Socialist",
-    "rsp": "RSP", "rpp": "RPP", "madhesh": "Madhesh parties", "other_party": "Other parties",
-    "independent": "Independents",
+    "congress": "Congress", "uml": "UML", "maoist": "Maoist Centre", "unified_socialist": "Unified Socialist",
+    "rsp": "RSP", "rpp": "RPP", "madhesh": "Madhesh parties", "other_party": "Other party",
+    "independent": "Independent",
 }
 INPUT_LABELS = {
     "party_group": "Party", "gender": "Gender", "province": "Province", "district": "District", "age": "Age",
     "edu_level": "Education", "has_experience": "Lists experience", "n_candidates": "Candidates in seat",
     "n_major_rivals": "Big-3 rivals in seat",
 }
+GENDER_PLAIN = {"male": "Male", "female": "Female", "other": "Other"}
+
+CSS = """
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600&display=swap");
+:root {
+  --accent: #1f4e8c; --accent-soft: #edf2f9; --ink: #1b1f27; --ink-2: #4a5361; --ink-3: #7a8392;
+  --line: #e2e5ea; --line-faint: #eef0f3; --well: #f7f8fa;
+}
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"],
+[data-testid="stStatusWidget"], #MainMenu, footer, .stDeployButton { display: none !important; }
+.block-container, [data-testid="stMainBlockContainer"] { max-width: 1200px; padding: 2.25rem 2rem 4rem; }
+[data-testid="stMarkdownContainer"] p { line-height: 1.55; }
+.name, .fact .s { font-family: Inter, "Noto Sans Devanagari", sans-serif; }
+
+.app-head { margin-bottom: 22px; }
+.app-head .eyebrow { font-size: 13px; color: var(--ink-3); font-weight: 500; margin-bottom: 6px; }
+.app-head .title { font-size: 28px; line-height: 1.2; font-weight: 650; color: var(--ink); letter-spacing: -0.01em; }
+.app-head .sub { font-size: 15px; color: var(--ink-2); margin-top: 6px; max-width: 760px; line-height: 1.5; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 15px; background: #fff; }
+.kpi .label { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.kpi .value { font-size: 26px; font-weight: 650; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.kpi .note { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; line-height: 1.4; }
+.kpi.lead .value { color: var(--accent); }
+
+div[data-baseweb="tab-list"] { gap: 4px; border-bottom: 1px solid var(--line); }
+button[data-baseweb="tab"] { padding: 10px 14px; user-select: none; touch-action: manipulation; }
+button[data-baseweb="tab"] p { font-size: 15px !important; font-weight: 500; }
+div[data-baseweb="tab-highlight"] { height: 2px; }
+div[data-baseweb="tab-border"] { display: none; }
+[data-testid="stTabs"] [data-baseweb="tab-panel"] { padding-top: 22px; }
+
+.section-title { font-size: 17px; font-weight: 600; color: var(--ink); margin: 6px 0 4px; }
+.section-note { font-size: 13.5px; color: var(--ink-3); margin-bottom: 12px; line-height: 1.5; }
+
+.seat-card { border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; margin: 4px 0 18px; }
+.seat-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.seat-name { font-size: 21px; font-weight: 650; color: var(--ink); }
+.seat-meta { font-size: 13.5px; color: var(--ink-3); margin-top: 2px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px;
+  padding-top: 14px; border-top: 1px solid var(--line-faint); }
+.fact .k { font-size: 12.5px; color: var(--ink-3); font-weight: 500; }
+.fact .v { font-size: 15px; color: var(--ink); font-weight: 600; margin-top: 2px; }
+.fact .s { font-size: 13px; color: var(--ink-2); margin-top: 1px; }
+
+.pill { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  white-space: nowrap; line-height: 1.3; }
+.pill.accent { background: var(--accent-soft); color: var(--accent); }
+.pill.plain { background: var(--well); color: var(--ink-2); border: 1px solid var(--line); }
+
+.tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--ink); }
+table.tbl th { font-size: 12.5px; font-weight: 500; color: var(--ink-3); text-align: left; padding: 8px 12px;
+  border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.tbl td { padding: 10px 12px; border-bottom: 1px solid var(--line-faint); vertical-align: middle; }
+table.tbl tr:last-child td { border-bottom: none; }
+table.tbl .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.tbl th.num { text-align: right; }
+table.tbl .dim { color: var(--ink-3); }
+table.tbl .name { font-weight: 500; }
+table.tbl tr.winner td { background: #fafbfd; }
+table.tbl tr.hl td { background: var(--accent-soft); font-weight: 600; }
+.prob { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.prob .track { width: 110px; height: 6px; border-radius: 3px; background: var(--line-faint); overflow: hidden; flex: none; }
+.prob .fill { height: 100%; background: var(--accent); border-radius: 3px; }
+.prob .fill.low { background: var(--ink-3); opacity: 0.45; }
+.prob .val { width: 38px; text-align: right; }
+.won { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--accent); }
+.won::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+.result-card { border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+.result-card .label { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+.result-card .big { font-size: 44px; font-weight: 650; color: var(--ink); line-height: 1.1; margin: 6px 0 10px;
+  font-variant-numeric: tabular-nums; }
+.result-card .action { font-size: 14.5px; color: var(--ink-2); margin-top: 12px; line-height: 1.5; }
+.band-scale { position: relative; height: 8px; border-radius: 4px; background: var(--line-faint); margin: 18px 0 6px; }
+.band-scale .zone { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); }
+.band-scale .mark { position: absolute; top: -4px; width: 3px; height: 16px; border-radius: 2px; background: var(--accent); }
+.band-labels { position: relative; display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+.band-labels .mid { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+.limits { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+.limits li { margin-bottom: 6px; }
+.foot { font-size: 12.5px; color: var(--ink-3); margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line-faint);
+  line-height: 1.5; }
+[data-testid="stExpander"] details { border-radius: 10px; }
+[data-testid="stExpander"] summary p { font-weight: 500; }
+
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .block-container, [data-testid="stMainBlockContainer"] { padding: 1.25rem 1rem 3rem; }
+  .app-head .title { font-size: 23px; }
+  .facts { grid-template-columns: 1fr; gap: 10px; }
+  .hide-sm { display: none; }
+  .prob .track { display: none; }
+  table.tbl.wide { min-width: 560px; }
+  table.tbl { font-size: 13.5px; }
+  table.tbl td, table.tbl th { padding: 9px 6px; }
+  .kpi { padding: 12px 12px 13px; }
+  .kpi .value { font-size: 22px; }
+  .seat-card { padding: 16px; }
+}
+</style>
+"""
+
+
+def esc(text):
+    return html.escape(str(text))
 
 
 def party_english(row):
@@ -66,8 +178,36 @@ def edu_text(level):
     return "Not given" if pd.isna(level) else config.EDU_LABELS[int(level)]
 
 
-def band_of(p):
-    return predict.recommend(p)[0]
+def pct(p):
+    return f"{p:.0%}"
+
+
+def seat_label(seat_id, district):
+    return f"{district} {seat_id.split('-')[1]}"
+
+
+def prob_cell(p):
+    low = " low" if p < config.SWING_LOW else ""
+    return (f'<div class="prob"><div class="track"><div class="fill{low}" style="width:{p * 100:.1f}%"></div></div>'
+            f'<span class="val">{pct(p)}</span></div>')
+
+
+def table_html(headers, rows, row_classes=None, wide=False):
+    """headers: list of (label, css class). rows: list of lists of html strings, same length as headers."""
+    head = "".join(f'<th class="{cls}">{esc(label)}</th>' for label, cls in headers)
+    body = []
+    for i, row in enumerate(rows):
+        row_cls = row_classes[i] if row_classes else ""
+        cells, j = [], 0
+        for cell in row:
+            # a cell can be (html, span) to run across several columns
+            text, span = cell if isinstance(cell, tuple) else (cell, 1)
+            cls = headers[j][1] if span == 1 else "dim"
+            cells.append(f'<td class="{cls}" colspan="{span}">{text}</td>')
+            j += span
+        cells = "".join(cells)
+        body.append(f'<tr class="{row_cls}">{cells}</tr>')
+    return f'<div class="tbl-wrap"><table class="tbl{' wide' if wide else ''}"><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
 @st.cache_resource
@@ -79,144 +219,170 @@ def get_model():
 def seats_2079():
     """2079 candidates with held-out win probabilities: out-of-fold for the 123 training seats and the
     final model for the 42 test seats. So no seat is scored by a model that saw its result."""
-    df = data.load_clean(2079)
+    df = data.load_clean()
     train, test = data.split_by_seat(df)
-    df = pd.concat([train.assign(split="train (out-of-fold)"), test.assign(split="test")], ignore_index=True)
+    df = pd.concat([train.assign(split="train"), test.assign(split="test")], ignore_index=True)
     heldout = pd.read_csv(config.REPORTS_DIR / "heldout_predictions_2079.csv")
     # heldout was written in the same train-then-test order by train.py, this checks it lines up
     assert (heldout["seat_id"].values == df["seat_id"].values).all()
     assert (heldout["votes_received"].values == df["votes_received"].values).all()
     df["p_win"] = heldout["p_win"].values
     df["party_en"] = df.apply(party_english, axis=1)
-    df["seat"] = df["district"] + " " + df["seat_id"].str.split("-").str[1]
     return df
 
 
 @st.cache_data
-def seats_2082():
-    model, _ = get_model()
-    df = data.load_clean(2082)
-    df["p_win"] = model.predict_proba(to_frame(df[config.RAW_INPUT_FEATURES].to_dict("records")))[:, 1]
-    df["party_en"] = df.apply(party_english, axis=1)
-    df["seat"] = df["district"] + " " + df["seat_id"].str.split("-").str[1]
-    return df
-
-
 def seat_summary(df):
-    """One row per seat: the model's top pick, its probability, and whether it won."""
-    top = df.sort_values("p_win", ascending=False).groupby("seat_id").head(1)
-    winners = df[df["won"] == 1].set_index("seat_id")["party_group"]
-    out = top[["seat_id", "seat", "province", "district", "party_group", "p_win", "won"]].copy()
-    out["actual_winner_group"] = out["seat_id"].map(winners)
-    out["swing"] = out["p_win"].between(config.SWING_LOW, config.SWING_HIGH)
-    return out
+    seats = evaluate.seat_table(df, df["p_win"].values)
+    info = df.groupby("seat_id").agg(district=("district", "first"), province=("province", "first"),
+                                     n=("seat_id", "size"), split=("split", "first"))
+    winners = df[df["won"] == 1].set_index("seat_id")["party_group"].rename("winner_party")
+    return seats.join(info, on="seat_id").join(winners, on="seat_id")
+
+
+@st.cache_data
+def results_table():
+    return pd.read_csv(config.REPORTS_DIR / "results_table.csv").set_index("run")
 
 
 model, meta = get_model()
 df79 = seats_2079()
+summary = seat_summary(df79)
+results = results_table()
+test = meta["test_metrics"]
+rule_b = results.loc["baseline_rule_B_one_pick_per_seat"]
+rule_a = results.loc["baseline_rule_A_big3_win"]
+swing = summary[summary["swing"]]
+gap_points = round(config.SWING_GAP * 100)
+provinces = list(config.PROVINCES.values())
 
-st.title("Which seats are worth fighting for?")
-st.markdown(
-    "Win probability for every candidate in Nepal's first-past-the-post House election, built for a party's "
-    "central campaign office. Trained on the **2079 (2022)** results from the Election Commission Nepal."
-)
-st.caption(
-    f"Model {meta['model_version']} ({meta['model_family'].replace('_', ' ')}), MLflow run "
-    f"{meta['mlflow_run_id'][:8]}. Swing band is {config.SWING_LOW:.0%} to {config.SWING_HIGH:.0%}, "
-    f"capacity about {config.CAMPAIGN_CAPACITY_SEATS} seats."
-)
+st.html(CSS)
+st.html(f"""
+<div class="app-head">
+  <div class="eyebrow">Nepal House of Representatives, first-past-the-post, 2079 (2022) election</div>
+  <div class="title">Which seats are worth fighting for?</div>
+  <div class="sub">A win probability for every candidate, so a party's campaign office can see which of the
+  165 seats are close enough to be worth its star campaigners and extra money.</div>
+</div>
+<div class="kpis">
+  <div class="kpi lead"><div class="label">Seats called correctly</div><div class="value">{pct(test['top1_seat_acc'])}</div>
+    <div class="note">42 held-out seats. Best party rule: {pct(rule_b['test_top1_seat_acc'])}</div></div>
+  <div class="kpi"><div class="label">PR-AUC on held-out seats</div><div class="value">{test['pr_auc']:.2f}</div>
+    <div class="note">Best party rule: {rule_a['test_pr_auc']:.2f}</div></div>
+  <div class="kpi"><div class="label">Likely winners flagged</div><div class="value">{int(test['n_flagged'])}</div>
+    <div class="note">{pct(test['precision'])} of them won, and they cover {pct(test['recall'])} of winners</div></div>
+  <div class="kpi"><div class="label">Swing seats</div><div class="value">{len(swing)} <span style="font-size:15px;color:var(--ink-3);font-weight:500">of 165</span></div>
+    <div class="note">Top two candidates within {gap_points} points</div></div>
+</div>
+""")
 
-tab_seats, tab_try, tab_2082, tab_about = st.tabs(
-    ["🗺️ Seat explorer", "🧪 Try a candidate", "🌊 2082 reality check", "ℹ️ About"])
+tab_seats, tab_try, tab_how = st.tabs(["Seat explorer", "Try a candidate", "How the model works"])
 
 # ---------------- Seat explorer ----------------
 with tab_seats:
-    summary = seat_summary(df79)
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Seats", f"{summary.shape[0]}")
-    m2.metric("Model's top pick won", f"{(summary['won'] == 1).mean():.0%}")
-    m3.metric("Swing seats (top pick 30-60%)", f"{summary['swing'].sum()}")
-    m4.metric("Top pick won in swing seats", f"{summary.loc[summary['swing'], 'won'].mean():.0%}")
-
     c1, c2, c3 = st.columns(3)
-    provinces = list(config.PROVINCES.values())
-    province = c1.selectbox("Province (प्रदेश)", provinces, index=provinces.index("Bagmati"))
+    province = c1.selectbox("Province", provinces, index=provinces.index("Bagmati"))
     districts = sorted(df79.loc[df79["province"] == province, "district"].unique())
-    district = c2.selectbox("District (जिल्ला)", districts,
-                            index=districts.index("Kathmandu") if "Kathmandu" in districts else 0)
+    district = c2.selectbox("District", districts, index=districts.index("Kathmandu") if "Kathmandu" in districts else 0)
     seat_ids = sorted(df79.loc[df79["district"] == district, "seat_id"].unique(), key=lambda s: int(s.split("-")[1]))
-    seat_id = c3.selectbox("Constituency (निर्वाचन क्षेत्र)", seat_ids,
-                           format_func=lambda s: f"{district} {s.split('-')[1]}")
+    seat_id = c3.selectbox("Constituency", seat_ids, format_func=lambda s: seat_label(s, district))
 
     seat = df79[df79["seat_id"] == seat_id].sort_values("p_win", ascending=False).reset_index(drop=True)
-    top_p = seat.loc[0, "p_win"]
+    info = summary.set_index("seat_id").loc[seat_id]
+    fav, runner = seat.iloc[0], seat.iloc[1]
     winner = seat[seat["won"] == 1].iloc[0]
-    pick_right = seat.loc[0, "won"] == 1
-
-    s1, s2, s3 = st.columns(3)
-    s1.metric("Model's favourite", seat.loc[0, "party_en"], f"{top_p:.0%} win probability", delta_color="off", delta_arrow="off")
-    s2.metric("Actual winner", winner["party_en"], winner["candidate_name"], delta_color="off", delta_arrow="off")
-    if config.SWING_LOW <= top_p <= config.SWING_HIGH:
-        s3.metric("Seat type", "Swing seat", "worth extra campaign support", delta_color="off", delta_arrow="off")
-    elif top_p > config.SWING_HIGH:
-        s3.metric("Seat type", "Safe for favourite", "light support is enough", delta_color="off", delta_arrow="off")
+    lead = round(info["gap"] * 100)
+    if info["swing"]:
+        pill = f'<span class="pill accent">Swing seat, top two {lead} points apart</span>'
     else:
-        s3.metric("Seat type", "Wide open", "no candidate above 30%", delta_color="off", delta_arrow="off")
+        pill = f'<span class="pill plain">Clear favourite, {lead}-point lead</span>'
+    split_text = "Held-out test seat" if info["split"] == "test" else "Training seat, scored out-of-fold"
+    called = "Favourite won" if fav["won"] == 1 else f"Favourite lost. The winner was rated {pct(winner['p_win'])}"
 
-    if pick_right:
-        st.success("The model's favourite won this seat.")
-    else:
-        st.error(f"The model's favourite lost. It gave the real winner {winner['p_win']:.0%}.")
+    st.html(f"""
+<div class="seat-card">
+  <div class="seat-top">
+    <div><div class="seat-name">{esc(seat_label(seat_id, district))}</div>
+      <div class="seat-meta">{esc(province)} province &middot; {len(seat)} candidates &middot; {split_text}</div></div>
+    {pill}
+  </div>
+  <div class="facts">
+    <div class="fact"><div class="k">Model's favourite</div><div class="v">{esc(fav['party_en'])}, {pct(fav['p_win'])}</div>
+      <div class="s">{esc(fav['candidate_name'])}</div></div>
+    <div class="fact"><div class="k">Runner-up</div><div class="v">{esc(runner['party_en'])}, {pct(runner['p_win'])}</div>
+      <div class="s">{esc(runner['candidate_name'])}</div></div>
+    <div class="fact"><div class="k">Actual result</div><div class="v">{esc(winner['party_en'])} won</div>
+      <div class="s">{called}</div></div>
+  </div>
+</div>
+""")
 
-    table = pd.DataFrame({
-        "Rank": range(1, len(seat) + 1),
-        "Candidate (नाम)": seat["candidate_name"],
-        "Party": seat["party_en"],
-        "Age": seat["age"].astype("Int64"),
-        "Education": seat["edu_level"].map(edu_text),
-        "Win probability": seat["p_win"],
-        "Model says": seat["p_win"].map(band_of),
-        "Result": seat["won"].map({1: "🏆 Won", 0: ""}),
-    })
-    st.dataframe(
-        table, hide_index=True, width="stretch",
-        column_config={"Win probability": st.column_config.ProgressColumn(
-            "Win probability", format="percent", min_value=0.0, max_value=1.0)},
-    )
-    st.caption(
-        f"This seat was in the **{seat.loc[0, 'split']}** set. Every probability here comes from a model that did "
-        "not see this seat's result. Probabilities inside a seat do not have to add up to 100%, because the model "
-        "scores each candidate on their own."
-    )
+    show_all = False
+    if len(seat) > 10:
+        show_all = st.session_state.get(f"all_{seat_id}", False)
+    shown = seat if show_all else seat.head(10)
+    rows, classes = [], []
+    for i, r in shown.iterrows():
+        rows.append([
+            f'<span class="dim">{i + 1}</span>',
+            f'<span class="name">{esc(r["candidate_name"])}</span>',
+            esc(r["party_en"]),
+            "" if pd.isna(r["age"]) else f"{int(r['age'])}",
+            f'<span class="dim">{esc(edu_text(r["edu_level"]))}</span>',
+            prob_cell(r["p_win"]),
+            '<span class="won">Won</span>' if r["won"] == 1 else "",
+        ])
+        classes.append("winner" if r["won"] == 1 else "")
+    st.html(table_html([("#", "num"), ("Candidate", ""), ("Party", ""), ("Age", "num hide-sm"),
+                        ("Education", "hide-sm"), ("Win probability", "num"), ("Result", "")], rows, classes))
+    if len(seat) > 10:
+        st.toggle(f"Show all {len(seat)} candidates", key=f"all_{seat_id}")
+    st.caption("Every probability here comes from a model that never saw this seat's result. Each candidate "
+               "is scored on their own, so the numbers in a seat do not add up to 100%.")
 
-    with st.expander("All swing seats in 2079 (top candidate between 30% and 60%)"):
-        swing = summary[summary["swing"]].sort_values("p_win", ascending=False)
-        st.dataframe(pd.DataFrame({
-            "Seat": swing["seat"], "Province": swing["province"],
-            "Favourite": swing["party_group"].map(GROUP_SHORT), "Win probability": swing["p_win"].round(2),
-            "Actual winner": swing["actual_winner_group"].map(GROUP_SHORT),
-            "Favourite won": swing["won"].map({1: "yes", 0: "no"}),
-        }), hide_index=True, width="stretch")
+    with st.expander(f"All {len(swing)} swing seats"):
+        st.markdown(
+            f"A seat counts as a swing seat when the model's top two candidates are within {gap_points} points "
+            f"of each other. That rule picks {len(swing)} of the 165 seats, close to the "
+            f"{config.CAMPAIGN_CAPACITY_SEATS} an office can support. In these seats the favourite won only "
+            f"{pct(swing['favourite_won'].mean())}, while one of the top two won "
+            f"{pct((swing['favourite_won'] + swing['runner_up_won']).mean())}."
+        )
+        ordered = swing.sort_values("gap")
+        rows = [[
+            f'<span class="name">{esc(seat_label(s.seat_id, s.district))}</span>',
+            f'<span class="dim">{esc(s.province)}</span>',
+            f"{esc(GROUP_SHORT[s.favourite_party])} {pct(s.p_favourite)}",
+            f"{esc(GROUP_SHORT[s.runner_up_party])} {pct(s.p_runner_up)}",
+            f"{s.gap * 100:.1f}",
+            esc(GROUP_SHORT[s.winner_party]),
+        ] for s in ordered.itertuples()]
+        st.html(table_html([("Seat", ""), ("Province", "hide-sm"), ("Favourite", ""), ("Runner-up", ""),
+                            ("Gap (points)", "num"), ("Winner", "")], rows))
 
 # ---------------- Try a candidate ----------------
 with tab_try:
-    st.markdown("Describe a candidate after nominations close. The model gives a win probability and the "
-                "campaign office's next step.")
-    left, right = st.columns([1, 1])
+    left, right = st.columns([1.15, 1], gap="large")
     with left:
-        a, b = st.columns(2)
-        party = a.selectbox("Party", list(config.PARTY_LABELS), format_func=lambda k: config.PARTY_LABELS[k])
-        gender = b.selectbox("Gender", list(config.GENDER_LABELS), format_func=lambda k: config.GENDER_LABELS[k])
-        try_province = a.selectbox("Province", provinces, key="try_province")
-        try_districts = sorted(df79.loc[df79["province"] == try_province, "district"].unique())
-        try_district = b.selectbox("District", try_districts, key="try_district",
-                                   index=try_districts.index("Jhapa") if "Jhapa" in try_districts else 0)
-        age = a.slider("Age", 25, 90, 55)
-        edu_choice = b.selectbox("Education", ["unknown"] + list(config.EDU_LABELS), index=5,
-                                 format_func=lambda k: "Not given" if k == "unknown" else config.EDU_LABELS[k])
-        n_candidates = a.number_input("Candidates in this seat", min_value=2, max_value=60, value=14)
-        n_major_rivals = b.number_input("Congress / UML / Maoist rivals", min_value=0, max_value=5, value=1)
-        has_experience = st.toggle("Nomination form lists political experience", value=True)
+        st.html('<div class="section-title">Candidate details</div>'
+                '<div class="section-note">Everything here is public once nominations close.</div>')
+        with st.container(border=True):
+            a, b = st.columns(2)
+            party = a.selectbox("Party", list(config.PARTY_LABELS), format_func=lambda k: config.PARTY_LABELS[k])
+            gender = b.selectbox("Gender", list(GENDER_PLAIN), format_func=lambda k: GENDER_PLAIN[k])
+            a, b = st.columns(2)
+            try_province = a.selectbox("Province", provinces, key="try_province")
+            try_districts = sorted(df79.loc[df79["province"] == try_province, "district"].unique())
+            try_district = b.selectbox("District", try_districts, key="try_district",
+                                       index=try_districts.index("Jhapa") if "Jhapa" in try_districts else 0)
+            a, b = st.columns(2)
+            age = a.number_input("Age", min_value=25, max_value=90, value=55)
+            edu_choice = b.selectbox("Education", ["unknown"] + list(config.EDU_LABELS), index=5,
+                                     format_func=lambda k: "Not given" if k == "unknown" else config.EDU_LABELS[k])
+            a, b = st.columns(2)
+            n_candidates = a.number_input("Candidates in this seat", min_value=2, max_value=60, value=14)
+            n_major_rivals = b.number_input("Congress, UML or Maoist rivals", min_value=0, max_value=5, value=1)
+            has_experience = st.toggle("Nomination form lists political experience", value=True)
 
     record = {
         "party_group": party, "gender": gender, "province": try_province, "district": try_district,
@@ -225,192 +391,131 @@ with tab_try:
         "n_major_rivals": int(n_major_rivals),
     }
     result = predict.predict(record)[0]
+    p = result["win_probability"]
+    band_names = {"close race": "Close race", "likely win": "Likely win", "out of reach": "Out of reach"}
+    pill_cls = "accent" if result["band"] == "close race" else "plain"
+
+    # One-at-a-time swap: reset each input to the most common 2079 value and see how far the
+    # probability moves. Easy to explain, and it works the same for any model.
+    typical = {col: (df79[col].mode()[0] if col in config.CATEGORICAL_FEATURES else float(df79[col].median()))
+               for col in config.RAW_INPUT_FEATURES}
+    swapped = [{**record, col: typical[col]} for col in config.RAW_INPUT_FEATURES]
+    swapped_p = model.predict_proba(to_frame(swapped))[:, 1]
+    contrib = pd.DataFrame({"input": [INPUT_LABELS[c] for c in config.RAW_INPUT_FEATURES], "change": p - swapped_p})
+    contrib = contrib[contrib["change"].abs() >= 0.005].sort_values("change", ascending=False)
+    contrib["direction"] = contrib["change"].map(lambda v: "Raises chance" if v > 0 else "Lowers chance")
 
     with right:
-        p = result["win_probability"]
-        st.metric("Win probability", f"{p:.0%}")
-        if result["band"] == "swing seat":
-            st.warning(f"**Swing seat.** {result['recommended_action']}")
-        elif result["band"] == "likely win":
-            st.success(f"**Likely win.** {result['recommended_action']}")
-        else:
-            st.info(f"**Out of reach.** {result['recommended_action']}")
-
-        # One-at-a-time swap: put each input back to the most common 2079 value and see how far the
-        # probability moves. Easy to explain, and it works the same for any model.
-        typical = {}
-        for col in config.RAW_INPUT_FEATURES:
-            if col in config.CATEGORICAL_FEATURES:
-                typical[col] = df79[col].mode()[0]
-            else:
-                typical[col] = float(df79[col].median())
-        swapped = [{**record, col: typical[col]} for col in config.RAW_INPUT_FEATURES]
-        swapped_p = model.predict_proba(to_frame(swapped))[:, 1]
-        contrib = pd.DataFrame({
-            "input": [INPUT_LABELS[c] for c in config.RAW_INPUT_FEATURES],
-            "change": p - swapped_p,
-        })
-        contrib = contrib[contrib["change"].abs() >= 0.005].sort_values("change", ascending=False)
-        contrib["direction"] = contrib["change"].map(lambda v: "raises chance" if v > 0 else "lowers chance")
-        st.markdown("**What moves this prediction**")
+        st.html(f"""
+<div class="section-title">Prediction</div>
+<div class="section-note">The campaign office looks hardest at its own candidates between
+{config.SWING_LOW:.0%} and {config.SWING_HIGH:.0%}.</div>
+<div class="result-card">
+  <div class="label">Win probability</div>
+  <div class="big">{pct(p)}</div>
+  <span class="pill {pill_cls}">{band_names[result['band']]}</span>
+  <div class="band-scale">
+    <div class="zone" style="left:{config.SWING_LOW * 100}%;width:{(config.SWING_HIGH - config.SWING_LOW) * 100}%"></div>
+    <div class="mark" style="left:calc({min(p, 0.995) * 100:.1f}% - 1px)"></div>
+  </div>
+  <div class="band-labels"><span>0%</span><span class="mid" style="left:{(config.SWING_LOW + config.SWING_HIGH) * 50}%">Close race band</span><span>100%</span></div>
+  <div class="action">{esc(result['recommended_action'].split('. ', 1)[1] if result['band'] == 'close race' else result['recommended_action'])}</div>
+</div>
+""")
+        st.html('<div class="section-title" style="margin-top:22px">What moves this prediction</div>'
+                f'<div class="section-note">Change in probability when one input is reset to the most common 2079 '
+                f'value ({GROUP_SHORT[typical["party_group"]]}, age {typical["age"]:.0f}, '
+                f'{typical["n_candidates"]:.0f} candidates). Blue raises the chance, grey lowers it.</div>')
         if contrib.empty:
             st.caption("No single input moves the probability by more than half a point.")
         else:
-            chart = alt.Chart(contrib).mark_bar(cornerRadiusEnd=4, height=16).encode(
-                x=alt.X("change:Q", title="Change in win probability (points)", axis=alt.Axis(format="+%")),
-                y=alt.Y("input:N", sort=None, title=None),
-                color=alt.Color("direction:N", scale=alt.Scale(domain=["raises chance", "lowers chance"],
-                                                               range=[BLUE, ORANGE]),
-                                legend=alt.Legend(title=None, orient="top")),
+            chart = alt.Chart(contrib).mark_bar(cornerRadiusEnd=3, height=16).encode(
+                x=alt.X("change:Q", title=None, axis=alt.Axis(format="+.0%", tickCount=5)),
+                y=alt.Y("input:N", sort=None, title=None, axis=alt.Axis(labelLimit=220, labelPadding=8)),
+                color=alt.Color("direction:N", scale=alt.Scale(domain=["Raises chance", "Lowers chance"],
+                                                               range=[ACCENT, MUTED]),
+                                legend=None),
                 tooltip=[alt.Tooltip("input:N", title="Input"), alt.Tooltip("change:Q", format="+.1%", title="Change")],
-            ).properties(height=36 * len(contrib) + 40)
+            ).properties(height=36 * len(contrib) + 40).configure_view(stroke=None).configure_axis(
+                grid=False, domainColor="#e2e5ea", labelColor="#4a5361", labelFontSize=12.5, tickColor="#e2e5ea",
+            ).configure_legend(labelColor="#4a5361", labelFontSize=12.5)
             st.altair_chart(chart, width="stretch")
-        st.caption(
-            f"Each bar compares this candidate with the same candidate after one input is reset to the most "
-            f"common 2079 value (party: {GROUP_SHORT[typical['party_group']].lower()}, age "
-            f"{typical['age']:.0f}, {typical['n_candidates']:.0f} candidates)."
-        )
 
-    with st.expander("Which inputs matter most overall? (permutation importance on the 42 test seats)"):
+# ---------------- How the model works ----------------
+with tab_how:
+    st.html('<div class="section-title">Baselines against the model</div>'
+            '<div class="section-note">CV is 5 grouped folds over the 123 training seats. Test is the 42 held-out '
+            'seats, opened once. Top-1 is the share of seats where the highest-scoring candidate won.</div>')
+    names = [
+        ("baseline_constant_nobody_wins", "Constant: nobody wins"),
+        ("baseline_rule_A_big3_win", "Rule A: any Congress, UML or Maoist candidate wins"),
+        ("baseline_rule_B_one_pick_per_seat", "Rule B: one pick per seat (Congress, then UML, then Maoist)"),
+        ("baseline_logreg_party_only", "Logistic regression, party only"),
+        ("tuned_logistic_regression", "Logistic regression, tuned"),
+        ("tuned_hist_gradient_boosting", "Gradient boosting, tuned"),
+        ("FINAL_random_forest", "Random forest, tuned (final model)"),
+    ]
+
+    def fmt(value, style):
+        if pd.isna(value):
+            return '<span class="dim">not tested</span>'
+        return {"auc": f"{value:.3f}", "pct": pct(value), "int": f"{int(value)}"}[style]
+
+    rows, classes = [], []
+    for run, label in names:
+        r = results.loc[run]
+        if pd.isna(r["test_pr_auc"]):
+            rows.append([esc(label), fmt(r["cv_pr_auc_mean"], "auc"), fmt(r["cv_top1_mean"], "pct"),
+                         ("Tuning run only. The test seats were opened once, for the final model.", 5)])
+            classes.append("")
+            continue
+        rows.append([esc(label), fmt(r["cv_pr_auc_mean"], "auc"), fmt(r["cv_top1_mean"], "pct"),
+                     fmt(r["test_pr_auc"], "auc"), fmt(r["test_top1_seat_acc"], "pct"),
+                     fmt(r["test_n_flagged"], "int"),
+                     fmt(r["test_precision"], "pct") if r["test_n_flagged"] else '<span class="dim">none flagged</span>',
+                     fmt(r["test_recall"], "pct")])
+        classes.append("hl" if run.startswith("FINAL") else "")
+    st.html(table_html([("Approach", ""), ("CV PR-AUC", "num"), ("CV top-1", "num"), ("Test PR-AUC", "num"),
+                        ("Test top-1", "num"), ("Flagged", "num hide-sm"), ("Precision", "num hide-sm"),
+                        ("Recall", "num hide-sm")], rows, classes, wide=True))
+
+    st.write("")
+    left, right = st.columns([1.1, 1], gap="large")
+    with left:
+        st.html('<div class="section-title">What the model relies on</div>'
+                '<div class="section-note">Drop in test PR-AUC when one input is shuffled. Party does most of the '
+                'work. Education and age add almost nothing once party is known.</div>')
         importance = pd.read_csv(config.REPORTS_DIR / "permutation_importance.csv")
         importance["input"] = importance["feature"].map(INPUT_LABELS)
-        chart = alt.Chart(importance).mark_bar(color=BLUE, cornerRadiusEnd=4, height=16).encode(
-            x=alt.X("importance_mean:Q", title="Drop in test PR-AUC when the input is shuffled"),
-            y=alt.Y("input:N", sort="-x", title=None),
+        importance["shown"] = importance["importance_mean"].clip(lower=0)
+        chart = alt.Chart(importance).mark_bar(color=ACCENT, cornerRadiusEnd=3, height=14).encode(
+            x=alt.X("shown:Q", title=None, axis=alt.Axis(format=".2f", tickCount=5)),
+            y=alt.Y("input:N", sort="-x", title=None, axis=alt.Axis(labelLimit=220, labelPadding=8)),
             tooltip=[alt.Tooltip("input:N", title="Input"),
                      alt.Tooltip("importance_mean:Q", format=".3f", title="Mean drop"),
                      alt.Tooltip("importance_std:Q", format=".3f", title="Std")],
-        ).properties(height=330)
+        ).properties(height=320).configure_view(stroke=None).configure_axis(
+            grid=False, domainColor="#e2e5ea", labelColor="#4a5361", labelFontSize=12.5, tickColor="#e2e5ea")
         st.altair_chart(chart, width="stretch")
-        st.caption("Party is by far the biggest driver. Education and age barely matter, and their small "
-                   "negative or zero values are within noise.")
+    with right:
+        st.html(f"""
+<div class="section-title">How swing seats are picked</div>
+<div class="section-note" style="color:var(--ink-2)">A seat is a swing seat when the model's top two candidates are
+within {gap_points} points of each other. That gives {len(swing)} of 165 seats, about the
+{config.CAMPAIGN_CAPACITY_SEATS} an office can support.</div>
+<div class="section-title" style="margin-top:18px">Limitations</div>
+<ul class="limits">
+  <li>One election of training data, so the model can only repeat 2079's party strengths. It has not been tested on later elections.</li>
+  <li>The test set is 42 seats. On CV the model only ties Rule B at picking each seat's winner.</li>
+  <li>Women candidates get much weaker predictions (PR-AUC 0.25 against 0.61 for men).</li>
+  <li>No polls or local results. Only the nomination form and who else is standing.</li>
+</ul>
+<div class="section-title" style="margin-top:18px">Monitoring</div>
+<div class="section-note" style="color:var(--ink-2)">Before the next election, compare the new nomination list with the
+training seats using PSI. See MONITORING.md in the repository.</div>
+""")
 
-# ---------------- 2082 reality check ----------------
-with tab_2082:
-    df82 = seats_2082()
-    metrics_82 = evaluate.all_metrics(df82, df82["p_win"].values, meta["threshold_likely_winner"])
-    summary82 = seat_summary(df82)
-    st.markdown(
-        "The same saved model, trained only on 2079, scored on the **2082 (2026)** nomination lists. "
-        "This is the closest thing to using it for real in the next election."
-    )
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Top pick won (2079 test)", f"{meta['test_metrics']['top1_seat_acc']:.0%}")
-    k2.metric("Top pick won (2082)", f"{metrics_82['top1_seat_acc']:.0%}",
-              f"{(metrics_82['top1_seat_acc'] - meta['test_metrics']['top1_seat_acc']) * 100:+.0f} points")
-    k3.metric("PR-AUC (2079 test)", f"{meta['test_metrics']['pr_auc']:.2f}")
-    k4.metric("PR-AUC (2082)", f"{metrics_82['pr_auc']:.2f}",
-              f"{metrics_82['pr_auc'] - meta['test_metrics']['pr_auc']:+.2f}")
-
-    st.subheader("Seats by party: what the model expected and what happened")
-    order = ["congress", "uml", "maoist", "unified_socialist", "rsp", "rpp", "madhesh", "other_party", "independent"]
-    counts = pd.concat([
-        df79[df79["won"] == 1]["party_group"].value_counts().rename("2079 actual"),
-        summary82["party_group"].value_counts().rename("2082 model's favourites"),
-        df82[df82["won"] == 1]["party_group"].value_counts().rename("2082 actual"),
-    ], axis=1).reindex(order).fillna(0).astype(int)
-    counts.index = [GROUP_SHORT[g] for g in counts.index]
-    long = counts.reset_index(names="party").melt("party", var_name="series", value_name="seats")
-    series_order = ["2079 actual", "2082 model's favourites", "2082 actual"]
-    chart = alt.Chart(long).mark_bar(cornerRadiusEnd=4).encode(
-        x=alt.X("party:N", sort=[GROUP_SHORT[g] for g in order], title=None, axis=alt.Axis(labelAngle=0)),
-        xOffset=alt.XOffset("series:N", sort=series_order),
-        y=alt.Y("seats:Q", title="Seats won (of 165)"),
-        color=alt.Color("series:N", sort=series_order, scale=alt.Scale(domain=series_order,
-                                                                       range=[GREY, BLUE, ORANGE]),
-                        legend=alt.Legend(title=None, orient="top")),
-        tooltip=["party:N", "series:N", "seats:Q"],
-    ).properties(height=340)
-    st.altair_chart(chart, width="stretch")
-    with st.expander("Show as a table"):
-        st.dataframe(counts, width="stretch")
-
-    st.markdown(
-        f"**Why it fails.** RSP went from 7 seats to {counts.loc['RSP', '2082 actual']}. The model learned from "
-        "2079, when RSP was a new party that won only in a few city seats, so it gives RSP candidates low scores "
-        "almost everywhere. The 2079 Congress-Maoist alliance also broke up, so the seat-level rival counts look "
-        "nothing like the training data. No input on the nomination form can show a national wave like this."
-    )
-
-    st.subheader("Did the drift checks see it coming?")
-    psi = pd.read_csv(config.REPORTS_DIR / "psi_2079_vs_2082.csv")
-    psi["feature"] = psi["feature"].map(lambda f: INPUT_LABELS.get(f, "Predicted win probability"))
-    psi["status"] = psi["status"].map({"shifted": "🔴 shifted (PSI > 0.25)", "watch": "🟡 watch (0.10 to 0.25)",
-                                       "stable": "🟢 stable (< 0.10)"})
-    st.dataframe(psi.rename(columns={"feature": "Input", "psi": "PSI", "status": "Status"}).round({"PSI": 3}),
-                 hide_index=True, width="stretch")
-    st.caption(
-        "PSI compares each input's 2082 distribution with 2079. The rival counts moved a lot, which flags the "
-        "alliance break-up on nomination day. Party mix stayed 'stable' because every big party still fielded "
-        "candidates everywhere, so the input checks could not see the size of the RSP wave. See MONITORING.md."
-    )
-
-    with st.expander("Look up a 2082 seat"):
-        d1, d2 = st.columns(2)
-        prov82 = d1.selectbox("Province", provinces, key="p82")
-        dist82 = d2.selectbox("District", sorted(df82.loc[df82["province"] == prov82, "district"].unique()), key="d82")
-        for sid in sorted(df82.loc[df82["district"] == dist82, "seat_id"].unique(), key=lambda s: int(s.split("-")[1])):
-            s82 = df82[df82["seat_id"] == sid].sort_values("p_win", ascending=False).head(5)
-            st.markdown(f"**{dist82} {sid.split('-')[1]}**")
-            st.dataframe(pd.DataFrame({
-                "Candidate": s82["candidate_name"], "Party": s82["party_en"],
-                "Win probability": s82["p_win"].round(2), "Result": s82["won"].map({1: "🏆 Won", 0: ""}),
-            }), hide_index=True, width="stretch")
-        st.caption("Top five candidates by model score in each seat.")
-
-# ---------------- About ----------------
-with tab_about:
-    st.subheader("The decision")
-    st.markdown(
-        f"After nominations close, a party's central campaign office has a fixed number of star campaigners and "
-        f"a fixed budget. It has to choose about **{config.CAMPAIGN_CAPACITY_SEATS} seats** to support. The useful "
-        f"seats are the close ones, where its own candidate has roughly a {config.SWING_LOW:.0%} to "
-        f"{config.SWING_HIGH:.0%} chance. Below that, extra help is probably wasted. Above that, the seat is "
-        "already strong. The model gives each candidate a win probability so the office can build that list."
-    )
-    st.subheader("Baselines against the model")
-    results = pd.read_csv(config.REPORTS_DIR / "results_table.csv")
-    names = {
-        "baseline_constant_nobody_wins": "Constant: nobody wins",
-        "baseline_rule_A_big3_win": "Rule A: any Congress / UML / Maoist candidate wins",
-        "baseline_rule_B_one_pick_per_seat": "Rule B: one pick per seat (NC > UML > Maoist)",
-        "baseline_logreg_party_only": "Logistic regression, party only",
-        "tuned_logistic_regression": "Logistic regression, tuned",
-        "tuned_hist_gradient_boosting": "Gradient boosting, tuned",
-        "tuned_random_forest": "Random forest, tuned",
-        "FINAL_random_forest": "Final model: random forest",
-    }
-    results = results[results["run"].isin(names)]
-    table = pd.DataFrame({
-        "Approach": results["run"].map(names),
-        "CV PR-AUC": results["cv_pr_auc_mean"].round(3),
-        "CV top-1": results["cv_top1_mean"].round(2),
-        "Test PR-AUC": results["test_pr_auc"].round(3),
-        "Test top-1": results["test_top1_seat_acc"].round(2),
-        "Flagged": results["test_n_flagged"].astype("Int64"),
-        "Precision": results["test_precision"].round(2),
-        "Recall": results["test_recall"].round(2),
-    })
-    # tuning-only rows have no test numbers, show a dash instead of None
-    for col in table.columns[1:]:
-        table[col] = table[col].map(lambda v: "–" if pd.isna(v) else f"{v:g}")
-    st.dataframe(table, hide_index=True, width="stretch")
-    st.caption("CV is 5 grouped folds over the 123 training seats. Test is the 42 held-out seats, opened once. "
-               "Top-1 is the share of seats where the highest-scoring candidate won. Rows without test numbers "
-               "were tuning runs only.")
-    st.subheader("Limitations")
-    st.markdown(
-        "* **One election of training data.** Party strength is learned from 2079 only. When the party system "
-        "changes, as it did in 2082, the model is wrong in a confident way.\n"
-        "* **Small test set.** 42 seats. The gain in top-1 over Rule B is real on PR-AUC but within noise on CV top-1.\n"
-        "* **No polls or local results.** Only what is on the nomination form and who else is standing.\n"
-        "* **Candidates are scored one at a time.** Probabilities inside a seat do not add to 100%.\n"
-        "* **Use it only when the drift checks pass,** and treat the list as a first draft for people to argue over."
-    )
-    st.subheader("Data")
-    st.markdown(
-        "Election Commission Nepal, *House of Representatives FPTP election results 2079 and 2082*, "
-        "result.election.gov.np, accessed 26 November 2026. Candidate names, party and constituency are public "
-        "candidacy information. Family names and addresses from the raw files are not stored in this app or its "
-        "repository. Names are shown for reading only and are never a model input."
-    )
+    st.html(f"""<div class="foot">Data: Election Commission Nepal, House of Representatives FPTP election results 2079,
+result.election.gov.np, accessed 26 November 2026. Candidate names are public candidacy information and are never a
+model input. Model {esc(meta['model_version'])} ({esc(meta['model_family'].replace('_', ' '))}), MLflow run
+{esc(meta['mlflow_run_id'][:8])}.</div>""")
