@@ -40,7 +40,8 @@ CATEGORICAL_FEATURES = ["party_group", "gender", "province", "district"]
 NUMERIC_FEATURES = ["age", "edu_level", "edu_missing", "has_experience", "n_candidates", "n_major_rivals"]
 # party x province, turned into a win rate by a TargetEncoder that is fit on training rows only
 TARGET_ENCODED_FEATURES = ["party_province"]
-RAW_INPUT_FEATURES = CATEGORICAL_FEATURES + NUMERIC_FEATURES  # what the API asks for
+# What the API asks for. edu_missing and party_province are rebuilt inside the pipeline.
+RAW_INPUT_FEATURES = CATEGORICAL_FEATURES + ["age", "edu_level", "has_experience", "n_candidates", "n_major_rivals"]
 
 # The three "established" parties used by the rule baselines.
 MAJOR_PARTIES = ["congress", "uml", "maoist"]
