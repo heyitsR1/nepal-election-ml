@@ -209,8 +209,9 @@ with tab_try:
         gender = b.selectbox("Gender", list(config.GENDER_LABELS), format_func=lambda k: config.GENDER_LABELS[k])
         try_province = a.selectbox("Province", provinces, key="try_province")
         try_districts = sorted(df79.loc[df79["province"] == try_province, "district"].unique())
-        try_district = b.selectbox("District", try_districts, key="try_district")
-        age = a.slider("Age", 25, 90, 52)
+        try_district = b.selectbox("District", try_districts, key="try_district",
+                                   index=try_districts.index("Jhapa") if "Jhapa" in try_districts else 0)
+        age = a.slider("Age", 25, 90, 55)
         edu_choice = b.selectbox("Education", ["unknown"] + list(config.EDU_LABELS), index=5,
                                  format_func=lambda k: "Not given" if k == "unknown" else config.EDU_LABELS[k])
         n_candidates = a.number_input("Candidates in this seat", min_value=2, max_value=60, value=14)
@@ -391,7 +392,9 @@ with tab_about:
         "Recall": results["test_recall"].round(2),
     })
     # tuning-only rows have no test numbers, show a dash instead of None
-    st.dataframe(table.astype(object).where(table.notna(), "–"), hide_index=True, width="stretch")
+    for col in table.columns[1:]:
+        table[col] = table[col].map(lambda v: "–" if pd.isna(v) else f"{v:g}")
+    st.dataframe(table, hide_index=True, width="stretch")
     st.caption("CV is 5 grouped folds over the 123 training seats. Test is the 42 held-out seats, opened once. "
                "Top-1 is the share of seats where the highest-scoring candidate won. Rows without test numbers "
                "were tuning runs only.")
