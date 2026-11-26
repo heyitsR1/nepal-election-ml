@@ -261,7 +261,7 @@ def main():
         PrecisionRecallDisplay.from_predictions(y_test, test_scores, name=f"{best_family}", ax=ax)
         PrecisionRecallDisplay.from_predictions(y_test, evaluate.score_rule_a(test_df), name="Rule A", ax=ax)
         PrecisionRecallDisplay.from_predictions(y_test, evaluate.score_rule_b(test_df), name="Rule B", ax=ax)
-        ax.set_title("Precision-recall on the 41 held-out 2079 seats")
+        ax.set_title("Precision-recall on the 42 held-out 2079 seats")
         save_fig(fig, "pr_curve_test.png")
 
         fig, ax = plt.subplots(figsize=(4.5, 4))
