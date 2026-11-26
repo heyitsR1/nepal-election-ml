@@ -18,7 +18,8 @@ def add_engineered_features(df):
     return df
 
 
-def build_preprocessor():
+def build_preprocessor(numeric_features=None):
+    numeric_features = numeric_features or config.NUMERIC_FEATURES
     one_hot = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
     numeric = Pipeline([
         ("impute", SimpleImputer(strategy="median")),  # edu_level is blank for ~13%, the flag keeps that signal
@@ -30,15 +31,15 @@ def build_preprocessor():
     party_strength = TargetEncoder(target_type="binary", smooth="auto", cv=5, random_state=config.SEED)
     return ColumnTransformer([
         ("cat", one_hot, config.CATEGORICAL_FEATURES),
-        ("num", numeric, config.NUMERIC_FEATURES),
+        ("num", numeric, numeric_features),
         ("party_strength", party_strength, config.TARGET_ENCODED_FEATURES),
     ])
 
 
-def make_pipeline(model):
+def make_pipeline(model, numeric_features=None):
     return Pipeline([
         ("engineer", FunctionTransformer(add_engineered_features)),
-        ("prep", build_preprocessor()),
+        ("prep", build_preprocessor(numeric_features)),
         ("model", model),
     ])
 
