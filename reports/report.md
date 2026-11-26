@@ -133,12 +133,9 @@ The whole pipeline is saved with joblib as `models/model.joblib`. Next to it, `m
 row count, data hash, feature lists, threshold, test metrics and library versions. Training reloads the file and checks
 that it gives the same predictions. A FastAPI service (`app/api.py`) loads the model once at startup. It offers
 `POST /predict` with a Pydantic schema that rejects unknown parties, unknown districts or ages under 25, plus `GET /health`.
-A Streamlit form (`app/ui.py`) imports the same `src.predict` code and shows the probability, the band and the recommended
-action in plain words. One Dockerfile serves both, and `docker compose up --build` starts the API on port 8000 and the UI on
-port 8501. Both containers were built and tested locally. A request for a Congress candidate in Jhapa returns a win
-probability of 0.45, "swing seat", and "Close race. Put this seat on the list for star campaigners and extra money."
+A Streamlit app (`app/ui.py`) loads the same saved pipeline through `src.predict`, so it runs without the API and can be hosted on Streamlit Community Cloud. Its seat explorer lets the office pick a 2079 constituency and see every candidate ranked by win probability, with the real winner marked and the seat labelled a swing seat when the top candidate is between 30% and 60%. Those scores are held out, so no seat is scored by a model that saw its result. A second tab takes a candidate's nomination details and returns the probability, the band and the recommended action in plain words. It also shows which inputs move that one prediction, found by resetting each input to the most common 2079 value. A third tab replays 2082 with the drift table, and a fourth repeats the decision, the baselines and the limits. One Dockerfile serves the API and the app, and `docker compose up --build` starts the API on port 8000 and the UI on port 8501. Both containers were built and tested locally. A request for a Congress candidate in Jhapa returns a win probability of 0.45, "swing seat", and "Close race. Put this seat on the list for star campaigners and extra money."
 
-![Streamlit interface](screenshots/streamlit_ui_crop.png){width=34%}
+![Streamlit seat explorer](screenshots/streamlit_ui_crop.png){width=60%}
 
 # 9. Monitoring
 
@@ -159,8 +156,10 @@ I would also try a model that compares candidates within a seat directly instead
 
 Errors can hurt people. If a party trusted this list, its women and young candidates would tend to land in the "out of
 reach" band, because past patterns say so, and they would get less support. That could keep the pattern going, so any real
-use should review those candidates by hand. Candidate names, family names and addresses were never used as features or
-saved in processed data.
+use should review those candidates by hand. Candidate names were never used as features. They are kept in the processed
+data only so the app can show who stood in each seat, since a name, party and constituency are public candidacy details.
+Family names and addresses from the raw ECN files were never saved anywhere in the repository, and the raw files are
+downloaded by a script instead of being committed.
 
 An AI coding assistant (Claude) was used to help write the code, notebooks and first drafts of this report. All design
 choices were checked and every number in this report comes from a logged MLflow run that I re-ran. I can explain every
