@@ -12,6 +12,9 @@ Both files come from the Election Commission Nepal (ECN) results site.
 * **URL:** `https://result.election.gov.np/Handlers/SecureJson.ashx?file=JSONFiles/ElectionResultCentral2082.txt`
   (and the same with `2079`). The handler needs the session and `CsrfToken` cookies plus an `X-CSRF-Token`
   header, which you get by loading `https://result.election.gov.np/` first in the same session.
+* **Download:** `python scripts/download_data.py` fetches both files into `data/raw/` and checks the MD5s below.
+  `raw/` is git-ignored because the files contain personal data (see below). Checked again on 2026-11-26 and
+  ECN still served byte-identical files.
 * **Accessed:** 2026-11-26. Downloaded once and frozen. Every run logs the MD5 above to MLflow (`data_md5_2079` tag).
 * **Size:** 2.4 MB and 3.4 MB of JSON.
 * **Licence:** ECN publishes no explicit licence. These are public government election results. Cite them as:
@@ -22,9 +25,10 @@ Check the hashes with `md5 data/raw/*.json` (macOS) or `md5sum data/raw/*.json` 
 ## Personal data
 
 The raw files include each candidate's name, father's name, spouse's name and address. ECN publishes these as
-public nomination disclosures. They are **not** used as features and are **not** copied into `processed/`.
-Candidate names are read in memory once, in notebook 03, to count how many 2079 winners ran again.
-If this repository is made public, consider git-ignoring `raw/` and pointing to the URL instead (see the open question in the README).
+public nomination disclosures. They are **not** used as features. Family names and addresses are **not** copied into `processed/` or anywhere else
+in this repository, and `raw/` is git-ignored and was removed from the git history before the repository was made public.
+Candidate names are kept in `processed/` (`candidate_name`), because a candidate's name, party and constituency are
+public candidacy information and the Streamlit seat explorer shows them. Names are never a model input.
 
 ## Processed
 
@@ -39,6 +43,7 @@ One row is one candidate in one constituency. Columns:
 |---|---|---|
 | `seat_id` | `DistrictCd-SCConstID`, the constituency | yes |
 | `province`, `district`, `district_code` | English names added by hand from ECN codes | yes |
+| `candidate_name` | Candidate's name as on the nomination (Nepali). Shown in the app, **never a feature** | yes |
 | `party_name`, `party_group` | Party (Nepali, stripped) and one of 9 groups | yes |
 | `gender` | male / female / other | yes |
 | `age` | In 2082 taken from the `DOB` column, because ECN swapped `DOB` and `AGE` | yes |

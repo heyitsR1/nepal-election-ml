@@ -103,7 +103,8 @@ def has_text(value):
 
 
 def clean(raw, year):
-    """Turn one raw ECN file into a tidy table. Personal columns are not carried over."""
+    """Turn one raw ECN file into a tidy table. Family names and addresses are not carried over.
+    The candidate's own name is public candidacy info, kept only for display in the app."""
     year = str(year)
     df = pd.DataFrame()
     df["year"] = [int(year)] * len(raw)
@@ -111,6 +112,7 @@ def clean(raw, year):
     df["seat_id"] = df["district_code"].astype(str) + "-" + raw["SCConstID"].astype(str)
     df["province"] = raw["State"].astype(int).map(config.PROVINCES)
     df["district"] = df["district_code"].map(config.DISTRICTS)
+    df["candidate_name"] = raw["CandidateName"].str.strip()
     df["party_name"] = raw["PoliticalPartyName"].str.strip()
     df["party_group"] = df["party_name"].map(map_party)
     df["gender"] = raw["Gender"].map(GENDER_MAP)

@@ -243,7 +243,7 @@ def main():
         # Every prediction comes from a model that never saw that seat, so slices get more rows.
         heldout = pd.concat([train_df.assign(p_win=chosen["oof"], source="cv"),
                              test_df.assign(p_win=test_scores, source="test")], ignore_index=True)
-        heldout.drop(columns=["party_name", "edu_raw"]).to_csv(config.REPORTS_DIR / "heldout_predictions_2079.csv", index=False)
+        heldout.drop(columns=["candidate_name", "party_name", "edu_raw"]).to_csv(config.REPORTS_DIR / "heldout_predictions_2079.csv", index=False)
 
         slices = evaluate.slice_table(heldout, heldout["p_win"].values, threshold)
         slices.to_csv(config.REPORTS_DIR / "slices_2079.csv", index=False)
@@ -353,7 +353,7 @@ def main():
         for name, rule in [("ruleA", evaluate.score_rule_a), ("ruleB", evaluate.score_rule_b)]:
             m = evaluate.all_metrics(future, rule(future), 0.5)
             mlflow.log_metrics({f"2082_{name}_pr_auc": m["pr_auc"], f"2082_{name}_top1_seat_acc": m["top1_seat_acc"]})
-        future.assign(p_win=future_scores).drop(columns=["party_name", "edu_raw"]).to_csv(
+        future.assign(p_win=future_scores).drop(columns=["candidate_name", "party_name", "edu_raw"]).to_csv(
             config.REPORTS_DIR / "predictions_2082.csv", index=False)
 
         drift_cols = ["party_group", "gender", "province", "age", "edu_level", "has_experience",
