@@ -9,3 +9,7 @@ mlartifacts/
 wandb/
 .DS_Store
 .pytest_cache/
+
+# raw ECN files hold family names and addresses, fetch them with scripts/download_data.py
+data/raw/
+.streamlit/secrets.toml

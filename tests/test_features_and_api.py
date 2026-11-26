@@ -4,10 +4,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pandas as pd
+import pytest
 from fastapi.testclient import TestClient
 
 from app.api import app
-from src import data, evaluate, features
+from src import config, data, evaluate, features
 from src.predict import EXAMPLE
 
 client = TestClient(app)
@@ -33,6 +34,7 @@ def test_education_ladder_handles_messy_spellings():
     assert data.map_education("") is None
 
 
+@pytest.mark.skipif(not config.RAW_2082.exists(), reason="raw ECN files not downloaded (python scripts/download_data.py)")
 def test_2082_age_comes_from_swapped_dob_column():
     df = data.clean(data.load_raw(2082), 2082)
     assert df["age"].between(25, 100).all()

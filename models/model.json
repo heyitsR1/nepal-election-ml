@@ -8,7 +8,7 @@
   "training_seats": 123,
   "training_data": "ECN 2079 (2022) FPTP candidates, training constituencies only",
   "data_md5_2079": "27dcfdfaeb659370620ed5e2ce3780da",
-  "git_commit": "2ecb8c9a30dfd6b7147d91b5b72eedc6e66b8947",
+  "git_commit": "6583f9ea2799a69c1b3e85018597a68305ebc9b0",
   "mlflow_run_id": "f56fa8792ae14e99bb9a388de7d0d557",
   "input_features": [
     "party_group",
