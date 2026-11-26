@@ -6,7 +6,7 @@ The PDF version is `reports/slides.pdf`. Timings add up to about 10 minutes.
 ---
 
 **Slide 1** · Which seats are worth fighting for?
-*small:* Predicting FPTP seat wins in Nepal · 2079 → 2082
+*small:* Predicting FPTP seat wins in Nepal, 2079 election
 
 **Say (30 s):** A party has a fixed budget of star campaigners and money. This project asks which constituencies should get it, and whether a model can help decide.
 
@@ -64,7 +64,7 @@ The PDF version is `reports/slides.pdf`. Timings add up to about 10 minutes.
 **Slide 9** · 55% of the swing list won
 *image:* figures/calibration_heldout.png
 
-**Say (30 s):** The swing band is honest. 182 candidates landed in it, and 55 percent of them won. Congress and UML each fill the 40-seat cap. That is a useful list, with no sure wins and no lost causes.
+**Say (30 s):** The band is honest. 182 candidates landed between 30 and 60 percent, and 55 percent of them won. Congress and UML each fill the 40-seat cap. That is a useful list, with no sure wins and no lost causes.
 
 ---
 
@@ -74,28 +74,28 @@ The PDF version is `reports/slides.pdf`. Timings add up to about 10 minutes.
 
 ---
 
-**Slide 11** · 2082: 10% of seats
+**Slide 11** · 42 swing seats
 
-**Say (45 s):** Then the real test. I scored the 2082 election with the 2079 model. RSP went from 7 seats to 125. Of 97 winners who ran again, only 15 held on. The model called 10 percent of seats right. Every rule failed too, but the model is useless for that election.
+**Say (40 s):** At seat level I call a seat a swing seat when the model's top two candidates are within 8 points. That picks 42 of 165 seats, about the 40 an office can support. In those seats the favourite won only 31 percent of the time, against 60 percent elsewhere. But one of the top two won 79 percent. So these really are two-way races, which is where extra money can change the result.
 
 ---
 
-**Slide 12** · PSI 6.3 on nomination day
+**Slide 12** · PSI 7.6 if the alliance breaks
 
-**Say (40 s):** Could monitoring have caught it? Partly. The alliance broke up and every big party ran everywhere, so the rival-count feature had a PSI of 6.3. That alarm fires before a single vote. But the party mix of candidates barely moved, at 0.09. The wave only shows up in who wins, which is why the runbook also watches polls and local elections.
+**Say (40 s):** With one election, the drift check compares the training seats with the 42 test seats. Most inputs are stable. Candidates per seat has a PSI of 0.42, because the test seats are more crowded, and the scores held up anyway. So an alarm means review the list, not throw it away. When I simulate an alliance break-up, the rival-count PSI jumps to 7.6, so that kind of change shows up on nomination day. Before the next election the same check runs on the new nomination list. Inputs cannot show a party suddenly getting popular, which is why the runbook also watches polls and local results.
 
 ---
 
 **Slide 13** · Live demo
 
-**Say (2 min):** (1) Open the Streamlit app (the live link in the README, or `docker compose up` and localhost:8501). In the seat explorer, pick Bagmati, Kathmandu, Kathmandu 1: every candidate ranked, the winner marked, and a swing seat. (2) In "Try a candidate", the default is a Congress candidate in Jhapa: 45%, swing seat. Switch to a woman independent and watch it drop to out of reach, and point at the bars that show party doing most of the work. (3) Open the 2082 tab: the model expected Congress everywhere and RSP won 125. (4) Open localhost:8000/docs and send a bad district to show the 422 error. (5) Open MLflow, show the compare view, then the FINAL run with data hash and git commit, then the registered model with the `champion` alias.
+**Say (2 min):** (1) Open the Streamlit app (the live link in the README, or `docker compose up` and localhost:8501). Point at the four numbers in the header, all from the held-out test seats. In the seat explorer, pick Bagmati, Kathmandu, Kathmandu 1: every candidate ranked, the winner marked, a clear favourite with a 27-point lead. Then open "All 42 swing seats" and pick Jhapa 5, where Congress and UML are tied. (2) In "Try a candidate", the default is a Congress candidate in Jhapa: 45%, close race. Switch to a woman independent and watch it drop to out of reach, and point at the bars that show party doing most of the work. (3) Open "How the model works": the baselines table with the final model highlighted, and the importance chart. (4) Open localhost:8000/docs and send a bad district to show the 422 error. (5) Open MLflow, show the compare view, then the FINAL run with data hash and git commit, then the registered model with the `champion` alias.
 *Backup if Docker fails:* `uvicorn app.api:app` and `streamlit run app/ui.py` from the venv, or the screenshots in `reports/screenshots/`.
 
 ---
 
-**Slide 14** · Don't deploy it as a forecast.
+**Slide 14** · A first draft, not a forecast.
 
-**Say (40 s):** In a stable party system it beats the rules and gives an honest swing list. In a changing election it breaks, and the input checks only catch part of it. So my recommendation is to use it as a first draft only when the drift checks pass, and add fresh signals like polls before trusting it in a new election.
+**Say (40 s):** On held-out seats it beats the rules a campaign office uses today, and its probabilities are honest. It has only seen one election, though. So my recommendation is to use it as a first draft of the swing list, have people check it, run the drift check before every use, and add polls or local results when they exist.
 
 ---
 
@@ -109,4 +109,5 @@ The PDF version is `reports/slides.pdf`. Timings add up to about 10 minutes.
 * **Is party strength in province a leak?** It is a target encoding fit inside the pipeline on training folds only, with internal cross-fitting, so no row sees its own label.
 * **Why not accuracy?** 93% of candidates lose. A model that says "nobody wins" would be 93% accurate.
 * **Why use gender at all?** It is public on the nomination, and keeping it lets me measure the gap. Dropping it would not remove the party pattern behind the gap.
-* **What would fix 2082?** Data that moves between elections: polls, local-election results from 2079, and by-elections.
+* **Why a gap of 8 points?** It picks about as many seats as the office can support (42 of 165), and the seats it picks really are close: the favourite wins only 31% of them.
+* **What would make it more robust?** Data that moves between elections: polls, local-election results, and by-elections.
