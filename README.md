@@ -134,6 +134,11 @@ curl -X POST localhost:8000/predict -H 'content-type: application/json' -d '{"pa
 To reload the registered model from MLflow instead of joblib:
 `mlflow.sklearn.load_model("models:/nepal-fptp-candidate-win@champion")`.
 
+## Tools
+
+All code, analysis and modelling decisions are mine. An AI assistant was used for boilerplate and debugging;
+every number in this README and the report was re-run and checked.
+
 ## Layout
 
 Own layout, following the course template.

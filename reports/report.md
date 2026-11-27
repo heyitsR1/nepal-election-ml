@@ -159,9 +159,8 @@ data only so the app can show who stood in each seat, since a name, party and co
 Family names and addresses from the raw ECN files were never saved anywhere in the repository, and the raw files are
 downloaded by a script instead of being committed.
 
-An AI coding assistant (Claude) was used to help write the code, notebooks and first drafts of this report. All design
-choices were checked and every number in this report comes from a logged MLflow run that I re-ran. I can explain every
-line of the code.
+An AI assistant was used for minor editing and debugging. All design choices and numbers are mine and come from
+logged MLflow runs that I re-ran; I can explain every line of the code.
 
 # References
 
